@@ -2,35 +2,36 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthApi, errorMessage } from '../auth/auth-api';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-forgot-password-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   styleUrl: './auth-pages.css',
   template: `
     <main class="auth-page">
       <section class="auth-card">
-        <h1>Forgot your password?</h1>
-        <p class="sub">Enter your email and we will send you a reset link.</p>
+        <h1>{{ 'Forgot your password?' | translate }}</h1>
+        <p class="sub">{{ 'Enter your email and we will send you a reset link.' | translate }}</p>
 
-        @if (error()) { <p class="alert error">{{ error() }}</p> }
-        @if (success()) { <p class="alert success">{{ success() }}</p> }
+        @if (error()) { <p class="alert error">{{ error() | translate }}</p> }
+        @if (success()) { <p class="alert success">{{ success() | translate }}</p> }
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <label>
-            Email
+            {{ 'Email' | translate }}
             <input type="email" formControlName="email" autocomplete="email" />
             @if (form.controls.email.touched && form.controls.email.invalid) {
-              <span class="field-error">Enter a valid email.</span>
+              <span class="field-error">{{ 'Enter a valid email.' | translate }}</span>
             }
           </label>
           <button class="auth-btn" type="submit" [disabled]="loading()">
-            {{ loading() ? 'Sending…' : 'Send reset link' }}
+            {{ (loading() ? 'Sending…' : 'Send reset link') | translate }}
           </button>
         </form>
 
         <div class="auth-links">
-          <a routerLink="/login">Back to login</a>
+          <a routerLink="/login">{{ 'Back to login' | translate }}</a>
         </div>
       </section>
     </main>

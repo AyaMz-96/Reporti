@@ -3,38 +3,39 @@ import { FormsModule } from '@angular/forms';
 import { AuthApi, errorMessage, supabase } from '../auth/auth-api';
 import { ReportApi } from '../report-api';
 import { Category, Sector } from '../models';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-account-page',
-  imports: [FormsModule],
+  imports: [FormsModule, TranslatePipe],
   template: `
     <main class="wrap">
       @if (auth.user(); as user) {
         <section class="card">
-          <h1>Hello, {{ user.fullName }}</h1>
-          <p class="muted">Your Reporti account · role: {{ user.role }}</p>
-          <div class="row"><span>Email</span><strong>{{ user.email }}</strong></div>
-          <div class="row"><span>Phone</span><strong>{{ user.phone || '—' }}</strong></div>
+          <h1>{{ 'Hello,' | translate }} {{ user.fullName }}</h1>
+          <p class="muted">{{ 'Your Reporti account' | translate }} · {{ 'role' | translate }}: {{ user.role | translate }}</p>
+          <div class="row"><span>{{ 'Email' | translate }}</span><strong>{{ user.email }}</strong></div>
+          <div class="row"><span>{{ 'Phone' | translate }}</span><strong>{{ user.phone || '—' }}</strong></div>
         </section>
 
         <section class="card">
-          <h2>Edit profile</h2>
+          <h2>{{ 'Edit profile' | translate }}</h2>
           <form (ngSubmit)="saveProfile()">
-            <label>Full name <input name="fullName" [(ngModel)]="fullName" required /></label>
-            <label>Phone <input name="phone" [(ngModel)]="phone" /></label>
-            @if (profileErr()) { <p class="err">{{ profileErr() }}</p> }
-            @if (profileMsg()) { <p class="ok">{{ profileMsg() }}</p> }
-            <button type="submit" [disabled]="savingProfile()">Save changes</button>
+            <label>{{ 'Full name' | translate }} <input name="fullName" [(ngModel)]="fullName" required /></label>
+            <label>{{ 'Phone' | translate }} <input name="phone" [(ngModel)]="phone" /></label>
+            @if (profileErr()) { <p class="err">{{ profileErr() | translate }}</p> }
+            @if (profileMsg()) { <p class="ok">{{ profileMsg() | translate }}</p> }
+            <button type="submit" [disabled]="savingProfile()">{{ 'Save changes' | translate }}</button>
           </form>
         </section>
 
         @if (isAgent()) {
           <section class="card">
-            <h2>Assignment preferences</h2>
-            <p class="muted">Choose the categories and sector you handle. You'll only be shown reports that match.</p>
+            <h2>{{ 'Assignment preferences' | translate }}</h2>
+            <p class="muted">{{ "Choose the categories and sector you handle. You'll only be shown reports that match." | translate }}</p>
 
             <div class="checkbox-group">
-              <span class="group-label">Categories (select all that apply)</span>
+              <span class="group-label">{{ 'Categories (select all that apply)' | translate }}</span>
               @for (c of categories(); track c.id) {
                 <label class="checkbox-row">
                   <input type="checkbox" [checked]="selectedCategoryIds().includes(c.id)"
@@ -42,39 +43,39 @@ import { Category, Sector } from '../models';
                   {{ c.name }}
                 </label>
               } @empty {
-                <span class="muted">No categories exist yet — ask an admin to create some.</span>
+                <span class="muted">{{ 'No categories exist yet — ask an admin to create some.' | translate }}</span>
               }
             </div>
 
-            <label style="margin-top: .75rem;">Sector
+            <label style="margin-top: .75rem;">{{ 'Sector' | translate }}
               <select name="sectorId" [ngModel]="selectedSectorId()" (ngModelChange)="selectedSectorId.set($event)">
-                <option [ngValue]="null">— Any —</option>
+                <option [ngValue]="null">— {{ 'Any' | translate }} —</option>
                 @for (s of sectors(); track s.id) {
                   <option [ngValue]="s.id">{{ s.name }}{{ s.zone ? ' (' + s.zone + ')' : '' }}</option>
                 }
               </select>
             </label>
 
-            @if (prefErr()) { <p class="err">{{ prefErr() }}</p> }
-            @if (prefMsg()) { <p class="ok">{{ prefMsg() }}</p> }
+            @if (prefErr()) { <p class="err">{{ prefErr() | translate }}</p> }
+            @if (prefMsg()) { <p class="ok">{{ prefMsg() | translate }}</p> }
             <button type="button" (click)="savePreferences()" [disabled]="savingPrefs()" style="margin-top: .75rem;">
-              {{ savingPrefs() ? 'Saving…' : 'Save preferences' }}
+              {{ (savingPrefs() ? 'Saving…' : 'Save preferences') | translate }}
             </button>
           </section>
         }
 
         <section class="card">
-          <h2>Change password</h2>
+          <h2>{{ 'Change password' | translate }}</h2>
           <form (ngSubmit)="changePassword()">
-            <label>New password <input name="password" type="password" [(ngModel)]="password" /></label>
-            <label>Confirm password <input name="confirm" type="password" [(ngModel)]="confirm" /></label>
-            @if (passErr()) { <p class="err">{{ passErr() }}</p> }
-            @if (passMsg()) { <p class="ok">{{ passMsg() }}</p> }
-            <button type="submit" [disabled]="savingPass()">Update password</button>
+            <label>{{ 'New password' | translate }} <input name="password" type="password" [(ngModel)]="password" /></label>
+            <label>{{ 'Confirm password' | translate }} <input name="confirm" type="password" [(ngModel)]="confirm" /></label>
+            @if (passErr()) { <p class="err">{{ passErr() | translate }}</p> }
+            @if (passMsg()) { <p class="ok">{{ passMsg() | translate }}</p> }
+            <button type="submit" [disabled]="savingPass()">{{ 'Update password' | translate }}</button>
           </form>
         </section>
 
-        <button type="button" class="logout" (click)="auth.logout()">Log out</button>
+        <button type="button" class="logout" (click)="auth.logout()">{{ 'Log out' | translate }}</button>
       }
     </main>
   `,

@@ -3,19 +3,21 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthApi } from '../auth/auth-api';
 
 import { NotificationBell } from '../notification-bell';
+import { LanguageCode, LanguageService, TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, NotificationBell],
+  imports: [RouterLink, RouterLinkActive, NotificationBell, TranslatePipe],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
 export class Header implements OnInit {
   protected readonly auth = inject(AuthApi);
+  private readonly languageService = inject(LanguageService);
 
   readonly languageOpen = signal(false);
   readonly darkMode = signal(false);
-  readonly language = signal('EN');
+  readonly language = this.languageService.language;
   readonly adminMenuOpen = signal(false);
 
   protected logout(): void {
@@ -35,8 +37,8 @@ export class Header implements OnInit {
     this.languageOpen.update((open) => !open);
   }
 
-  selectLanguage(code: string): void {
-    this.language.set(code);
+  selectLanguage(code: LanguageCode): void {
+    this.languageService.setLanguage(code);
     this.languageOpen.set(false);
   }
 

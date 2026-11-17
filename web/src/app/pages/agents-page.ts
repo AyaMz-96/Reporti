@@ -5,40 +5,43 @@ import { AdminUser, UsersApi } from '../users-api';
 import { readError, ReportApi } from '../report-api';
 import { AuthApi } from '../auth/auth-api';
 import { Category, Sector } from '../models';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-agents-page',
-  imports: [FormsModule],
+  imports: [FormsModule, TranslatePipe],
   template: `
     <main class="wrap">
       <header class="top">
         <div>
-          <h1>Agent management</h1>
-          <p class="muted">{{ filtered().length }} agent(s)</p>
+          <h1>{{ 'Agent management' | translate }}</h1>
+          @if (hasLoaded()) {
+            <p class="muted">{{ filtered().length }} {{ 'agent(s)' | translate }}</p>
+          }
         </div>
         <div class="tools">
-          <input class="search" placeholder="Search by name or email" [ngModel]="query()" (ngModelChange)="query.set($event)" />
-          <button type="button" class="primary" (click)="openCreate()">+ New agent</button>
+          <input class="search" [placeholder]="'Search by name or email' | translate" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          <button type="button" class="primary" (click)="openCreate()">+ {{ 'New agent' | translate }}</button>
         </div>
       </header>
 
-      @if (error()) { <p class="err">{{ error() }}</p> }
-      @if (info()) { <p class="ok">{{ info() }}</p> }
+      @if (error()) { <p class="err">{{ error() | translate }}</p> }
+      @if (info()) { <p class="ok">{{ info() | translate }}</p> }
 
       @if (formOpen()) {
         <section class="card">
-          <h2>{{ editingId() ? 'Edit agent' : 'New agent' }}</h2>
+          <h2>{{ (editingId() ? 'Edit agent' : 'New agent') | translate }}</h2>
           <form (ngSubmit)="save()" class="form">
-            <label>Full name <input name="fullName" [(ngModel)]="form.fullName" required /></label>
-            <label>Email <input name="email" type="email" [(ngModel)]="form.email" [disabled]="!!editingId()" required /></label>
+            <label>{{ 'Full name' | translate }} <input name="fullName" [(ngModel)]="form.fullName" required /></label>
+            <label>{{ 'Email' | translate }} <input name="email" type="email" [(ngModel)]="form.email" [disabled]="!!editingId()" required /></label>
             @if (!editingId()) {
-              <label>Password <input name="password" type="password" [(ngModel)]="form.password" /></label>
+              <label>{{ 'Password' | translate }} <input name="password" type="password" [(ngModel)]="form.password" /></label>
             }
-            <label>Phone <input name="phone" [(ngModel)]="form.phone" /></label>
+            <label>{{ 'Phone' | translate }} <input name="phone" [(ngModel)]="form.phone" /></label>
 
-            <label>Sector
+            <label>{{ 'Sector' | translate }}
               <select name="sectorId" [(ngModel)]="form.sectorId">
-                <option [ngValue]="null">— Any —</option>
+                <option [ngValue]="null">— {{ 'Any' | translate }} —</option>
                 @for (s of sectors(); track s.id) {
                   <option [ngValue]="s.id">{{ s.name }}{{ s.zone ? ' (' + s.zone + ')' : '' }}</option>
                 }
@@ -46,7 +49,7 @@ import { Category, Sector } from '../models';
             </label>
 
             <div class="checkbox-group">
-              <span class="group-label">Categories (select all that apply)</span>
+              <span class="group-label">{{ 'Categories (select all that apply)' | translate }}</span>
               @for (c of categories(); track c.id) {
                 <label class="checkbox-row">
                   <input type="checkbox" [checked]="form.categoryIds.includes(c.id)"
@@ -54,13 +57,13 @@ import { Category, Sector } from '../models';
                   {{ c.name }}
                 </label>
               } @empty {
-                <span class="muted">No categories created yet.</span>
+                <span class="muted">{{ 'No categories created yet.' | translate }}</span>
               }
             </div>
 
             <div class="actions">
-              <button type="submit" class="primary" [disabled]="saving()">Save</button>
-              <button type="button" class="action-btn" (click)="closeForm()">Cancel</button>
+              <button type="submit" class="primary" [disabled]="saving()">{{ 'Save' | translate }}</button>
+              <button type="button" class="action-btn" (click)="closeForm()">{{ 'Cancel' | translate }}</button>
             </div>
           </form>
         </section>
@@ -68,10 +71,15 @@ import { Category, Sector } from '../models';
 
       <section class="card table-card">
         @if (loading()) {
-          <p class="muted">Loading…</p>
+          <p class="muted">{{ 'Loading…' | translate }}</p>
+        } @else if (!hasLoaded()) {
+          <div class="load-error-state">
+            <p class="muted">{{ 'Agent list unavailable.' | translate }}</p>
+            <button type="button" class="action-btn" (click)="retryLoad()">{{ 'Retry' | translate }}</button>
+          </div>
         } @else {
           <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Categories</th><th>Sector</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>{{ 'Name' | translate }}</th><th>{{ 'Email' | translate }}</th><th>{{ 'Phone' | translate }}</th><th>{{ 'Categories' | translate }}</th><th>{{ 'Sector' | translate }}</th><th>{{ 'Status' | translate }}</th><th></th></tr></thead>
             <tbody>
               @for (u of filtered(); track u.id) {
                 <tr>
@@ -80,15 +88,15 @@ import { Category, Sector } from '../models';
                   <td>{{ u.phone || '—' }}</td>
                   <td>{{ categoryNames(u.categoryIds) }}</td>
                   <td>{{ sectorName(u.sectorId) }}</td>
-                  <td><span class="badge" [class.off]="u.suspended">{{ u.suspended ? 'suspended' : 'active' }}</span></td>
+                  <td><span class="badge" [class.off]="u.suspended">{{ (u.suspended ? 'suspended' : 'active') | translate }}</span></td>
                   <td class="row-actions">
-                    <button type="button" class="action-btn" (click)="openEdit(u)">Edit</button>
-                    <button type="button" class="action-btn" [disabled]="isMe(u)" (click)="toggleSuspend(u)">{{ u.suspended ? 'Activate' : 'Suspend' }}</button>
-                    <button type="button" class="action-btn danger" [disabled]="isMe(u)" (click)="remove(u)">Delete</button>
+                    <button type="button" class="action-btn" (click)="openEdit(u)">{{ 'Edit' | translate }}</button>
+                    <button type="button" class="action-btn" [disabled]="isMe(u)" (click)="toggleSuspend(u)">{{ (u.suspended ? 'Activate' : 'Suspend') | translate }}</button>
+                    <button type="button" class="action-btn danger" [disabled]="isMe(u)" (click)="remove(u)">{{ 'Delete' | translate }}</button>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="7" class="muted">No agents found.</td></tr>
+                <tr><td colspan="7" class="muted">{{ 'No agents found.' | translate }}</td></tr>
               }
             </tbody>
           </table>
@@ -106,6 +114,7 @@ import { Category, Sector } from '../models';
     .search { padding: .6rem .9rem; border: 1px solid var(--border); border-radius: 999px; min-width: 200px; font: inherit; background: var(--surface-solid); color: var(--text-main); }
     .card { background: var(--surface-solid); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(0,0,0,.08); color: var(--text-main); }
     .table-card { overflow-x: auto; }
+    .load-error-state { display: flex; align-items: center; gap: .75rem; }
     .form { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1rem; }
     label { display: grid; gap: .35rem; font-weight: 600; color: var(--text-main); }
     input, select { padding: .65rem .85rem; border: 1px solid var(--border); border-radius: 12px; font: inherit; background: var(--surface-solid); color: var(--text-main); }
@@ -143,6 +152,7 @@ export class AgentsPage implements OnInit {
 
   protected readonly users = signal<AdminUser[]>([]);
   protected readonly loading = signal(false);
+  protected readonly hasLoaded = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly info = signal('');
@@ -246,10 +256,15 @@ export class AgentsPage implements OnInit {
     });
   }
 
+  protected retryLoad(): void {
+    this.load();
+  }
+
   private load(): void {
     this.loading.set(true);
+    this.error.set('');
     this.api.list().subscribe({
-      next: (list) => { this.users.set(list); this.loading.set(false); },
+      next: (list) => { this.users.set(list); this.hasLoaded.set(true); this.loading.set(false); },
       error: (e) => { this.error.set(readError(e)); this.loading.set(false); },
     });
   }

@@ -17,6 +17,23 @@ body {
   color: var(--text-main);
 }
 
+html[dir='rtl'] body {
+  direction: rtl;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+html[dir='rtl'] input,
+html[dir='rtl'] select,
+html[dir='rtl'] textarea,
+html[dir='rtl'] button {
+  direction: rtl;
+}
+
+html[dir='rtl'] th,
+html[dir='rtl'] td {
+  text-align: right !important;
+}
+
 .dark-theme {
   --bg-cream: #30312e;
   --bg-nav: #41433e;

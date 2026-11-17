@@ -1,22 +1,31 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
-import { Category, PriorityLevel, ReportResponse, ReportStatus } from './models';
+import { AuthApi } from './auth/auth-api';
+import { Category, PriorityLevel, ReportComment, ReportResponse, ReportStatus } from './models';
 import { readError } from './report-api';
+import { ReportCommentsApi } from './report-comments-api';
 import { ReportListApi } from './report-list-api';
 import { LoadingSpinner } from './loading-spinner/loading-spinner';
+import { LanguageService, TranslatePipe } from './language';
 
 const PAGE_SIZE = 5;
 
 @Component({
   selector: 'app-report-list',
-  imports: [DatePipe, LoadingSpinner],
+  imports: [DatePipe, LoadingSpinner, RouterLink, TranslatePipe],
   templateUrl: './report-list.html',
   styleUrl: './report-list.css',
 })
 export class ReportList implements OnInit {
   private readonly api = inject(ReportListApi);
+  private readonly commentsApi = inject(ReportCommentsApi);
+  private readonly requestedCommentIds = new Set<number>();
+  private readonly loadedCommentIds = new Set<number>();
+  readonly auth = inject(AuthApi);
+  readonly language = inject(LanguageService);
 
   readonly statuses: ReportStatus[] = ['RECEIVED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'];
   readonly priorities: PriorityLevel[] = ['URGENT', 'NORMAL', 'LOW'];
@@ -33,6 +42,19 @@ export class ReportList implements OnInit {
   readonly priority = signal<PriorityLevel | null>(null);
   readonly page = signal(0);
   readonly filterOpen = signal(false);
+  readonly commentsByReport = signal<Record<number, ReportComment[]>>({});
+  readonly commentsLoading = signal<Record<number, boolean>>({});
+  readonly commentsErrors = signal<Record<number, string>>({});
+  readonly commentDrafts = signal<Record<number, string>>({});
+  readonly commentSubmitting = signal<Record<number, boolean>>({});
+
+  constructor() {
+    effect(() => {
+      for (const report of this.pageItems()) {
+        this.loadComments(report.id);
+      }
+    });
+  }
 
   readonly filtered = computed(() => {
     const term = this.search().trim().toLowerCase();
@@ -77,6 +99,87 @@ export class ReportList implements OnInit {
 
   categoryName(id: number): string {
     return this.categories().find((category) => category.id === id)?.name ?? `#${id}`;
+  }
+
+  isVideo(url: string): boolean {
+    return /\.(?:mp4|webm|mov|m4v|ogv|ogg|3gp)(?:$|[?#])/i.test(url);
+  }
+
+  commentsFor(reportId: number): ReportComment[] {
+    return this.commentsByReport()[reportId] ?? [];
+  }
+
+  commentDraft(reportId: number): string {
+    return this.commentDrafts()[reportId] ?? '';
+  }
+
+  updateCommentDraft(reportId: number, event: Event): void {
+    const content = (event.target as HTMLTextAreaElement).value;
+    this.commentDrafts.update((drafts) => ({ ...drafts, [reportId]: content }));
+  }
+
+  retryComments(reportId: number): void {
+    this.commentsErrors.update((errors) => {
+      const next = { ...errors };
+      delete next[reportId];
+      return next;
+    });
+    this.loadComments(reportId);
+  }
+
+  submitComment(reportId: number): void {
+    const content = this.commentDraft(reportId).trim();
+    if (!content || this.commentSubmitting()[reportId] || !this.auth.isLoggedIn()) {
+      return;
+    }
+
+    this.commentSubmitting.update((state) => ({ ...state, [reportId]: true }));
+    this.commentsErrors.update((errors) => {
+      const next = { ...errors };
+      delete next[reportId];
+      return next;
+    });
+    this.commentsApi.addToReport(reportId, content).subscribe({
+      next: (comment) => {
+        this.commentsByReport.update((comments) => ({
+          ...comments,
+          [reportId]: [...(comments[reportId] ?? []), comment],
+        }));
+        this.commentDrafts.update((drafts) => ({ ...drafts, [reportId]: '' }));
+        this.commentSubmitting.update((state) => ({ ...state, [reportId]: false }));
+      },
+      error: (error) => {
+        this.commentsErrors.update((errors) => ({
+          ...errors,
+          [reportId]: readError(error),
+        }));
+        this.commentSubmitting.update((state) => ({ ...state, [reportId]: false }));
+      },
+    });
+  }
+
+  private loadComments(reportId: number): void {
+    if (this.requestedCommentIds.has(reportId) || this.loadedCommentIds.has(reportId)) {
+      return;
+    }
+    this.requestedCommentIds.add(reportId);
+    this.commentsLoading.update((state) => ({ ...state, [reportId]: true }));
+    this.commentsApi.getForReport(reportId).subscribe({
+      next: (comments) => {
+        this.loadedCommentIds.add(reportId);
+        this.requestedCommentIds.delete(reportId);
+        this.commentsByReport.update((current) => ({ ...current, [reportId]: comments }));
+        this.commentsLoading.update((state) => ({ ...state, [reportId]: false }));
+      },
+      error: (error) => {
+        this.requestedCommentIds.delete(reportId);
+        this.commentsErrors.update((errors) => ({
+          ...errors,
+          [reportId]: readError(error),
+        }));
+        this.commentsLoading.update((state) => ({ ...state, [reportId]: false }));
+      },
+    });
   }
 
   onSearch(event: Event): void {

@@ -2,42 +2,43 @@ import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthApi, errorMessage } from '../auth/auth-api';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   styleUrl: './auth-pages.css',
   template: `
     <main class="auth-page">
       <section class="auth-card">
-        <h1>Welcome back</h1>
-        <p class="sub">Log in to follow your reports.</p>
+        <h1>{{ 'Welcome back' | translate }}</h1>
+        <p class="sub">{{ 'Log in to follow your reports.' | translate }}</p>
 
-        @if (error()) { <p class="alert error">{{ error() }}</p> }
+        @if (error()) { <p class="alert error">{{ error() | translate }}</p> }
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <label>
-            Email
+            {{ 'Email' | translate }}
             <input type="email" formControlName="email" autocomplete="email" />
             @if (form.controls.email.touched && form.controls.email.invalid) {
-              <span class="field-error">Enter a valid email.</span>
+              <span class="field-error">{{ 'Enter a valid email.' | translate }}</span>
             }
           </label>
           <label>
-            Password
+            {{ 'Password' | translate }}
             <input type="password" formControlName="password" autocomplete="current-password" />
             @if (form.controls.password.touched && form.controls.password.invalid) {
-              <span class="field-error">Password is required.</span>
+              <span class="field-error">{{ 'Password is required.' | translate }}</span>
             }
           </label>
           <button class="auth-btn" type="submit" [disabled]="loading()">
-            {{ loading() ? 'Logging in…' : 'Log in' }}
+            {{ (loading() ? 'Logging in…' : 'Log in') | translate }}
           </button>
         </form>
 
         <div class="auth-links">
-          <a routerLink="/forgot-password">Forgot password?</a>
-          <a routerLink="/register">Create an account</a>
+          <a routerLink="/forgot-password">{{ 'Forgot password?' | translate }}</a>
+          <a routerLink="/register">{{ 'Create an account' | translate }}</a>
         </div>
       </section>
     </main>

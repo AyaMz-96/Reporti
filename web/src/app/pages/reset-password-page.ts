@@ -4,6 +4,7 @@ import {
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthApi, errorMessage } from '../auth/auth-api';
+import { TranslatePipe } from '../language';
 
 function matchPasswords(group: AbstractControl): ValidationErrors | null {
   return group.get('password')?.value === group.get('confirm')?.value ? null : { mismatch: true };
@@ -11,42 +12,42 @@ function matchPasswords(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-reset-password-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   styleUrl: './auth-pages.css',
   template: `
     <main class="auth-page">
       <section class="auth-card">
-        <h1>Choose a new password</h1>
+        <h1>{{ 'Choose a new password' | translate }}</h1>
 
         @if (checking()) {
-          <p class="sub">Checking your link…</p>
+          <p class="sub">{{ 'Checking your link…' | translate }}</p>
         } @else if (!valid()) {
-          <p class="alert error">This reset link is invalid or has expired.</p>
-          <div class="auth-links"><a routerLink="/forgot-password">Request a new link</a></div>
+          <p class="alert error">{{ 'This reset link is invalid or has expired.' | translate }}</p>
+          <div class="auth-links"><a routerLink="/forgot-password">{{ 'Request a new link' | translate }}</a></div>
         } @else if (success()) {
           <p class="alert success">{{ success() }}</p>
-          <div class="auth-links"><a routerLink="/account">Go to my account</a></div>
+          <div class="auth-links"><a routerLink="/account">{{ 'Go to my account' | translate }}</a></div>
         } @else {
-          <p class="sub">Your new password must have at least 8 characters.</p>
-          @if (error()) { <p class="alert error">{{ error() }}</p> }
+          <p class="sub">{{ 'Your new password must have at least 8 characters.' | translate }}</p>
+          @if (error()) { <p class="alert error">{{ error() | translate }}</p> }
 
           <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <label>
-              New password
+              {{ 'New password' | translate }}
               <input type="password" formControlName="password" autocomplete="new-password" />
               @if (form.controls.password.touched && form.controls.password.invalid) {
-                <span class="field-error">At least 8 characters.</span>
+                <span class="field-error">{{ 'At least 8 characters.' | translate }}</span>
               }
             </label>
             <label>
-              Confirm password
+              {{ 'Confirm password' | translate }}
               <input type="password" formControlName="confirm" autocomplete="new-password" />
               @if (form.controls.confirm.touched && form.hasError('mismatch')) {
-                <span class="field-error">Passwords do not match.</span>
+                <span class="field-error">{{ 'Passwords do not match.' | translate }}</span>
               }
             </label>
             <button class="auth-btn" type="submit" [disabled]="loading()">
-              {{ loading() ? 'Saving…' : 'Update password' }}
+              {{ (loading() ? 'Saving…' : 'Update password') | translate }}
             </button>
           </form>
         }

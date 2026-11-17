@@ -20,6 +20,7 @@ import { DashboardPage } from './pages/dashboard-page';
 import { CategoriesPage } from './pages/categories-page';
 import { AgentsPage } from './pages/agents-page';
 import { ReportAssignmentPage } from './pages/report-assignment-page';
+import { AdminFeedbackPage } from './pages/admin-feedback-page';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'Reporti' },
@@ -37,6 +38,7 @@ export const routes: Routes = [
   { path: 'admin/users', component: UsersPage, title: 'Users', canActivate: [adminGuard] },
   { path: 'admin/agents', component: AgentsPage, title: 'Agents', canActivate: [adminGuard] },
   { path: 'admin/categories', component: CategoriesPage, title: 'Categories', canActivate: [adminGuard] },
+  { path: 'admin/feedback', component: AdminFeedbackPage, title: 'Contact feedback', canActivate: [adminGuard] },
   { path: 'agent/assignments', component: ReportAssignmentPage, title: 'Assignments', canActivate: [authGuard] },
   { path: 'agent/tasks', component: AgentTasksPage, title: 'My work', canActivate: [roleGuard('agent', 'sector_manager')] },
 
@@ -44,13 +46,13 @@ export const routes: Routes = [
     path: 'contact',
     component: InfoPage,
     title: 'Contact',
-    data: { title: 'Contact', message: 'Contact page content will be added here.' },
+    data: { page: 'contact' },
   },
   {
     path: 'about',
     component: InfoPage,
     title: 'About Reporti',
-    data: { title: 'About Reporti', message: 'Reporti helps communities document and follow urban issues.' },
+    data: { page: 'about' },
   },
 
   { path: '**', redirectTo: '', pathMatch: 'full' },

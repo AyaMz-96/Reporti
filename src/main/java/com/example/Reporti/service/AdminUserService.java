@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.stream.Collectors;
 public class AdminUserService {
 
     public record Caller(String id, String role) {}
+    public record AuthenticatedUser(String id, String fullName) {}
 
     public record AgentInfo(
             String id,
@@ -35,10 +37,14 @@ public class AdminUserService {
     ) {}
 
     private static final Set<String> ROLES = Set.of("citizen", "agent", "sector_manager", "admin");
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
 
     private final String baseUrl;
     private final String serviceKey;
-    private final HttpClient http = HttpClient.newHttpClient();
+    private final HttpClient http = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     public AdminUserService(
@@ -49,15 +55,7 @@ public class AdminUserService {
     }
 
     public Caller requireAdmin(String authHeader) {
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing token");
-        }
-        Map<String, Object> user;
-        try {
-            user = parse(send("GET", "/auth/v1/user", null, authHeader));
-        } catch (ResponseStatusException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token: " + e.getReason());
-        }
+        Map<String, Object> user = authenticatedUser(authHeader);
         String role = roleOf(user);
         if (!"admin".equals(role)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin only");
@@ -65,17 +63,20 @@ public class AdminUserService {
         return new Caller(String.valueOf(user.get("id")), role);
     }
 
+    public AuthenticatedUser resolveUserFromToken(String authHeader) {
+        Map<String, Object> user = authenticatedUser(authHeader);
+        String fullName = null;
+        Object metadata = user.get("user_metadata");
+        if (metadata instanceof Map<?, ?> meta && meta.get("full_name") instanceof String name
+                && !name.isBlank()) {
+            fullName = name.trim();
+        }
+        return new AuthenticatedUser(String.valueOf(user.get("id")), fullName);
+    }
+
     @SuppressWarnings("unchecked")
     public AgentInfo resolveAgentFromToken(String authHeader) {
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing token");
-        }
-        Map<String, Object> user;
-        try {
-            user = parse(send("GET", "/auth/v1/user", null, authHeader));
-        } catch (ResponseStatusException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token: " + e.getReason());
-        }
+        Map<String, Object> user = authenticatedUser(authHeader);
         String role = roleOf(user);
         if (!"agent".equals(role) && !"sector_manager".equals(role)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -89,6 +90,20 @@ public class AdminUserService {
         Integer sectorId = meta != null ? toIntOrNull(meta.get("sectorId")) : null;
         boolean available = meta == null || !Boolean.FALSE.equals(meta.get("is_available"));
         return new AgentInfo(id, email, fullName, categoryIds, sectorId, available, role);
+    }
+
+    private Map<String, Object> authenticatedUser(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing token");
+        }
+        try {
+            return parse(send("GET", "/auth/v1/user", null, authHeader));
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token");
+            }
+            throw e;
+        }
     }
 
     public String list() {
@@ -240,6 +255,7 @@ public class AdminUserService {
                 : HttpRequest.BodyPublishers.ofString(json);
 
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .timeout(REQUEST_TIMEOUT)
                 .header("apikey", serviceKey)
                 .header("Content-Type", "application/json")
                 .method(method, body);

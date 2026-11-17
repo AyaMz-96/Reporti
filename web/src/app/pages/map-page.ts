@@ -6,10 +6,11 @@ import { LoadingSpinner } from '../loading-spinner/loading-spinner';
 import { Category, ReportResponse } from '../models';
 import { readError } from '../report-api';
 import { ReportListApi } from '../report-list-api';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-map-page',
-  imports: [LoadingSpinner],
+  imports: [LoadingSpinner, TranslatePipe],
   templateUrl: './map-page.html',
   styleUrl: './map-page.css',
 })

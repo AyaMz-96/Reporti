@@ -19,6 +19,7 @@ import { forkJoin } from 'rxjs';
 
 import { Category, PriorityLevel, Sector } from './models';
 import { ReportApi, readError } from './report-api';
+import { TranslatePipe } from './language';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 30 * 1024 * 1024;
@@ -40,7 +41,7 @@ const pinIcon = L.divIcon({
 
 @Component({
   selector: 'app-report-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './report-form.html',
   styleUrl: './report-form.css',
 })

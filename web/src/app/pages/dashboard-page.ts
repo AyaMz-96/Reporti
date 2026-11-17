@@ -2,25 +2,27 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 
 import { AuthApi } from '../auth/auth-api';
 import { UsersApi } from '../users-api';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-dashboard-page',
+  imports: [TranslatePipe],
   template: `
     <main class="wrap">
       @if (auth.user(); as user) {
         <section class="card">
-          <h1>Welcome, {{ user.fullName }}</h1>
-          <p class="muted">Your space · {{ user.role }}</p>
+          <h1>{{ 'Welcome,' | translate }} {{ user.fullName }}</h1>
+          <p class="muted">{{ 'Your space' | translate }} · {{ user.role | translate }}</p>
         </section>
 
         <section class="stats">
-          <div class="card stat"><strong>{{ total() }}</strong><span>Users</span></div>
-          <div class="card stat"><strong>{{ agents() }}</strong><span>Agents</span></div>
-          <div class="card stat"><strong>{{ suspended() }}</strong><span>Suspended</span></div>
+          <div class="card stat"><strong>{{ total() }}</strong><span>{{ 'Users' | translate }}</span></div>
+          <div class="card stat"><strong>{{ agents() }}</strong><span>{{ 'Agents' | translate }}</span></div>
+          <div class="card stat"><strong>{{ suspended() }}</strong><span>{{ 'Suspended' | translate }}</span></div>
         </section>
 
         <p class="muted" style="margin-top: 0.5rem;">
-          Use the <strong>Admin ▾</strong> menu in the top navigation to manage users, agents, categories and assignments.
+          {{ 'Use the' | translate }} <strong>{{ 'Admin ▾' | translate }}</strong> {{ 'menu in the top navigation to manage users, agents, categories and assignments.' | translate }}
         </p>
       }
     </main>

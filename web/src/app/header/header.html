@@ -1,15 +1,15 @@
 <header class="navbar">
-  <a class="logo-area" routerLink="/" aria-label="Reporti home">
+  <a class="logo-area" routerLink="/" [attr.aria-label]="'Reporti home' | translate">
     <img class="logo-image" src="/reporti-logo.png" alt="" />
   </a>
 
-  <nav class="nav-links" aria-label="Main navigation">
-    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-    <a routerLink="/report" routerLinkActive="active">Report</a>
-    <a routerLink="/reports" routerLinkActive="active">Reports</a>
-    <a routerLink="/map" routerLinkActive="active">Map</a>
-    <a routerLink="/contact" routerLinkActive="active">Contact</a>
-    <a routerLink="/about" routerLinkActive="active">About</a>
+  <nav class="nav-links" [attr.aria-label]="'Main navigation' | translate">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'Home' | translate }}</a>
+    <a routerLink="/report" routerLinkActive="active">{{ 'Report' | translate }}</a>
+    <a routerLink="/reports" routerLinkActive="active">{{ 'Reports' | translate }}</a>
+    <a routerLink="/map" routerLinkActive="active">{{ 'Map' | translate }}</a>
+    <a routerLink="/contact" routerLinkActive="active">{{ 'Contact' | translate }}</a>
+    <a routerLink="/about" routerLinkActive="active">{{ 'About' | translate }}</a>
 
     @if (auth.isAdmin() || auth.isAgent()) {
       <div class="admin-dropdown-wrapper">
@@ -19,7 +19,7 @@
           [attr.aria-expanded]="adminMenuOpen()"
           (click)="toggleAdminMenu()"
         >
-          {{ auth.isAdmin() ? 'Admin' : 'Agent' }}
+          {{ (auth.isAdmin() ? 'Admin' : 'Agent') | translate }}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="m6 9 6 6 6-6"></path>
           </svg>
@@ -27,14 +27,15 @@
         @if (adminMenuOpen()) {
           <div class="admin-menu">
             @if (auth.isAdmin()) {
-              <a routerLink="/dashboard" routerLinkActive="active" (click)="closeAdminMenu()">Dashboard</a>
-              <a routerLink="/admin/users" routerLinkActive="active" (click)="closeAdminMenu()">Users</a>
-              <a routerLink="/admin/agents" routerLinkActive="active" (click)="closeAdminMenu()">Agents</a>
-              <a routerLink="/admin/categories" routerLinkActive="active" (click)="closeAdminMenu()">Categories</a>
+              <a routerLink="/dashboard" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Dashboard' | translate }}</a>
+              <a routerLink="/admin/users" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Users' | translate }}</a>
+              <a routerLink="/admin/agents" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Agents' | translate }}</a>
+              <a routerLink="/admin/categories" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Categories' | translate }}</a>
+              <a routerLink="/admin/feedback" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Contact feedback' | translate }}</a>
             }
-            <a routerLink="/agent/assignments" routerLinkActive="active" (click)="closeAdminMenu()">Assignments</a>
+            <a routerLink="/agent/assignments" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Assignments' | translate }}</a>
             @if (!auth.isAdmin()) {
-  <a routerLink="/agent/tasks" routerLinkActive="active" (click)="closeAdminMenu()">My work</a>
+  <a routerLink="/agent/tasks" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'My work' | translate }}</a>
 }
           </div>
         }
@@ -44,26 +45,26 @@
 
   <div class="nav-actions">
     @if (auth.user(); as user) {
-      <a class="login-btn" routerLink="/account">{{ user.fullName }} · {{ user.role }}</a>
-      <button type="button" class="login-btn" (click)="logout()">Logout</button>
+      <a class="login-btn" routerLink="/account">{{ user.fullName }} · {{ user.role | translate }}</a>
+      <button type="button" class="login-btn" (click)="logout()">{{ 'Logout' | translate }}</button>
     } @else {
-      <a class="login-btn" routerLink="/login">Login</a>
+      <a class="login-btn" routerLink="/login">{{ 'Login' | translate }}</a>
     }
 
     <div class="language-control">
       <button
         type="button"
         class="lang-btn"
-        aria-label="Select language"
+        [attr.aria-label]="'Select language' | translate"
         [attr.aria-expanded]="languageOpen()"
         (click)="toggleLanguages()"
       >{{ language() }}</button>
 
       @if (languageOpen()) {
-        <div class="language-menu" role="menu" aria-label="Languages">
-          <button type="button" role="menuitem" (click)="selectLanguage('EN')"><span>EN</span> English</button>
-          <button type="button" role="menuitem" (click)="selectLanguage('AR')"><span>AR</span> Arabic</button>
-          <button type="button" role="menuitem" (click)="selectLanguage('FR')"><span>FR</span> French</button>
+        <div class="language-menu" role="menu" [attr.aria-label]="'Languages' | translate">
+          <button type="button" role="menuitem" (click)="selectLanguage('EN')"><span>EN</span> {{ 'English' | translate }}</button>
+          <button type="button" role="menuitem" (click)="selectLanguage('AR')"><span>AR</span> {{ 'Arabic' | translate }}</button>
+          <button type="button" role="menuitem" (click)="selectLanguage('FR')"><span>FR</span> {{ 'French' | translate }}</button>
         </div>
       }
     </div>
@@ -71,7 +72,7 @@
     <button
       type="button"
       class="header-icon-btn theme-btn"
-      aria-label="Toggle dark mode"
+      [attr.aria-label]="'Toggle dark mode' | translate"
       (click)="toggleTheme()"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

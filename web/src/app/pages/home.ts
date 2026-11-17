@@ -7,16 +7,18 @@ import { Category, ReportResponse } from '../models';
 import { readError } from '../report-api';
 import { ReportListApi } from '../report-list-api';
 import { LoadingSpinner } from '../loading-spinner/loading-spinner';
+import { LanguageService, TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-home',
-  imports: [DatePipe, LoadingSpinner, RouterLink],
+  imports: [DatePipe, LoadingSpinner, RouterLink, TranslatePipe],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class Home implements OnInit {
   private readonly api = inject(ReportListApi);
   private readonly carousel = viewChild<ElementRef<HTMLDivElement>>('reportCarousel');
+  readonly language = inject(LanguageService);
 
   readonly reports = signal<ReportResponse[]>([]);
   readonly categories = signal<Category[]>([]);

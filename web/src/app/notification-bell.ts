@@ -5,6 +5,7 @@ import { AppNotification, NotificationType } from './models';
 import { NotificationApi } from './notification-api';
 import { readError } from './report-api';
 import { LoadingSpinner } from './loading-spinner/loading-spinner';
+import { LanguageService, TranslatePipe } from './language';
 
 // How often the list is refreshed, so new notifications show up without reloading the page
 const REFRESH_INTERVAL_MS = 30000;
@@ -22,13 +23,14 @@ const TYPE_LABELS: Record<NotificationType, string> = {
 
 @Component({
   selector: 'app-notification-bell',
-  imports: [DatePipe, LoadingSpinner],
+  imports: [DatePipe, LoadingSpinner, TranslatePipe],
   templateUrl: './notification-bell.html',
   styleUrl: './notification-bell.css',
 })
 export class NotificationBell implements OnInit {
   private readonly api = inject(NotificationApi);
   private readonly destroyRef = inject(DestroyRef);
+  readonly language = inject(LanguageService);
 
   // The app is zoneless, so everything that changes after an async call must be a signal
   readonly notifications = signal<AppNotification[]>([]);

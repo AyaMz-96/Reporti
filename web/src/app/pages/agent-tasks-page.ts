@@ -5,22 +5,23 @@ import { ReportListApi } from '../report-list-api';
 import { AppNotification, ReportResponse, ReportStatus } from '../models';
 import { readError } from '../report-api';
 import { supabase } from '../auth/auth-api';
+import { LanguageService, TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-agent-tasks-page',
-  imports: [DatePipe],
+  imports: [DatePipe, TranslatePipe],
   template: `
     <main class="wrap">
       <header class="top">
         <div>
-          <h1>My work</h1>
-          <p class="muted">Reports assigned to you, status and treatment notes</p>
+          <h1>{{ 'My work' | translate }}</h1>
+          <p class="muted">{{ 'Reports assigned to you, status and treatment notes' | translate }}</p>
         </div>
         <!-- T28 -->
         <button type="button" class="avail" [class.on]="available()"
                 [disabled]="availabilityBusy() || available() === null" (click)="toggleAvailability()">
           <span class="dot"></span>
-          {{ available() === null ? '…' : available() ? 'Available' : 'Unavailable' }}
+          {{ (available() === null ? '…' : available() ? 'Available' : 'Unavailable') | translate }}
         </button>
       </header>
 
@@ -30,17 +31,17 @@ import { supabase } from '../auth/auth-api';
       <!-- T24 : notifications -->
       <section class="card">
         <div class="row">
-          <h2>Notifications @if (unreadCount() > 0) { <span class="count">{{ unreadCount() }}</span> }</h2>
-          <button type="button" (click)="markAllRead()" [disabled]="unreadCount() === 0">Mark all as read</button>
+          <h2>{{ 'Notifications' | translate }} @if (unreadCount() > 0) { <span class="count">{{ unreadCount() }}</span> }</h2>
+          <button type="button" (click)="markAllRead()" [disabled]="unreadCount() === 0">{{ 'Mark all as read' | translate }}</button>
         </div>
         @if (notifications().length === 0) {
-          <p class="muted" style="margin-top: 1rem;">No notifications yet.</p>
+          <p class="muted" style="margin-top: 1rem;">{{ 'No notifications yet.' | translate }}</p>
         } @else {
           <ul class="list">
             @for (n of notifications(); track n.id) {
               <li [class.unread]="!n.isRead" (click)="markRead(n)">
                 <strong>{{ n.message }}</strong>
-                <div class="small">{{ n.createdAt | date: 'short' }}</div>
+                <div class="small">{{ n.createdAt | date: 'short':undefined:language.locale }}</div>
               </li>
             }
           </ul>
@@ -50,18 +51,18 @@ import { supabase } from '../auth/auth-api';
       <!-- T25 + T26 + T27 -->
       <section class="card">
         <div class="row">
-          <h2>Assigned to me</h2>
+          <h2>{{ 'Assigned to me' | translate }}</h2>
           <div class="btns">
-            <button type="button" [class.sel]="filter() === ''" (click)="setFilter('')">All</button>
-            <button type="button" [class.sel]="filter() === 'IN_PROGRESS'" (click)="setFilter('IN_PROGRESS')">In progress</button>
-            <button type="button" [class.sel]="filter() === 'RESOLVED'" (click)="setFilter('RESOLVED')">Resolved</button>
+            <button type="button" [class.sel]="filter() === ''" (click)="setFilter('')">{{ 'All' | translate }}</button>
+            <button type="button" [class.sel]="filter() === 'IN_PROGRESS'" (click)="setFilter('IN_PROGRESS')">{{ 'In progress' | translate }}</button>
+            <button type="button" [class.sel]="filter() === 'RESOLVED'" (click)="setFilter('RESOLVED')">{{ 'Resolved' | translate }}</button>
           </div>
         </div>
 
         @if (loading()) {
-          <p class="muted" style="margin-top: 1rem;">Loading…</p>
+          <p class="muted" style="margin-top: 1rem;">{{ 'Loading…' | translate }}</p>
         } @else if (reports().length === 0) {
-          <p class="muted" style="margin-top: 1rem;">No report to show.</p>
+          <p class="muted" style="margin-top: 1rem;">{{ 'No report to show.' | translate }}</p>
         } @else {
           <ul class="list">
             @for (r of reports(); track r.id) {
@@ -70,40 +71,40 @@ import { supabase } from '../auth/auth-api';
                   <div>
                     <strong>#{{ r.id }} · {{ r.title }}</strong>
                     <div class="small">
-                      {{ categoryName(r.categoryId) }} · {{ sectorName(r.sectorId) }} · {{ r.createdAt | date: 'short' }}
-                      · <span class="badge">{{ r.status.replace('_', ' ') }}</span>
+                      {{ categoryName(r.categoryId) }} · {{ sectorName(r.sectorId) }} · {{ r.createdAt | date: 'short':undefined:language.locale }}
+                      · <span class="badge">{{ r.status.replace('_', ' ') | translate }}</span>
                     </div>
                   </div>
                   <div class="btns">
                     <button type="button"
                             [disabled]="busyId() === r.id || r.status === 'IN_PROGRESS' || r.status === 'REJECTED'"
-                            (click)="setStatus(r, 'IN_PROGRESS')">In progress</button>
+                            (click)="setStatus(r, 'IN_PROGRESS')">{{ 'In progress' | translate }}</button>
                     <button type="button" class="primary"
                             [disabled]="busyId() === r.id || r.status === 'RESOLVED' || r.status === 'REJECTED'"
-                            (click)="setStatus(r, 'RESOLVED')">Resolved</button>
-                    <button type="button" (click)="toggleComments(r)">{{ openId() === r.id ? 'Hide notes' : 'Notes' }}</button>
+                            (click)="setStatus(r, 'RESOLVED')">{{ 'Resolved' | translate }}</button>
+                    <button type="button" (click)="toggleComments(r)">{{ (openId() === r.id ? 'Hide notes' : 'Notes') | translate }}</button>
                   </div>
                 </div>
 
                 @if (openId() === r.id) {
                   <div class="comments">
                     @if (commentsLoading()) {
-                      <p class="muted">Loading notes…</p>
+                      <p class="muted">{{ 'Loading notes…' | translate }}</p>
                     } @else {
                       @for (c of comments(); track c.id) {
                         <div class="comment">
-                          <div class="small">{{ c.authorName || 'Agent' }} · {{ c.createdAt | date: 'short' }}</div>
+                          <div class="small">{{ (c.authorName || 'Agent') | translate }} · {{ c.createdAt | date: 'short':undefined:language.locale }}</div>
                           <div>{{ c.content }}</div>
                         </div>
                       } @empty {
-                        <p class="muted">No treatment note yet.</p>
+                        <p class="muted">{{ 'No treatment note yet.' | translate }}</p>
                       }
                     }
-                    <textarea rows="3" maxlength="2000" placeholder="Add a treatment note…"
+                    <textarea rows="3" maxlength="2000" [placeholder]="'Add a treatment note…' | translate"
                               [value]="draft()" (input)="draft.set($any($event.target).value)"></textarea>
                     <div class="actions">
                       <button type="button" class="primary" [disabled]="commentBusy() || !draft().trim()"
-                              (click)="sendComment(r)">{{ commentBusy() ? 'Sending…' : 'Add note' }}</button>
+                              (click)="sendComment(r)">{{ (commentBusy() ? 'Sending…' : 'Add note') | translate }}</button>
                     </div>
                   </div>
                 }
@@ -146,6 +147,7 @@ import { supabase } from '../auth/auth-api';
 export class AgentTasksPage implements OnInit {
   private readonly workApi = inject(AgentWorkApi);
   private readonly reportApi = inject(ReportListApi);
+  readonly language = inject(LanguageService);
 
   protected readonly reports = signal<ReportResponse[]>([]);
   protected readonly loading = signal(false);

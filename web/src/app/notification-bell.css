@@ -39,11 +39,12 @@
 
 .panel {
   position: absolute;
-  left: 0;
+  top: calc(100% + 0.5rem);
+  inset-inline: auto 0;
   z-index: 10;
-  width: 320px;
-  max-height: 400px;
-  margin-top: 0.5rem;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 2rem));
+  max-height: min(400px, calc(100vh - 8rem));
   overflow-y: auto;
   background: #fff;
   border: 1px solid #ddd;

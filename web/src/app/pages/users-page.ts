@@ -4,48 +4,49 @@ import { FormsModule } from '@angular/forms';
 import { AuthApi, Role } from '../auth/auth-api';
 import { readError } from '../report-api';
 import { AdminUser, UsersApi } from '../users-api';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-users-page',
-  imports: [FormsModule],
+  imports: [FormsModule, TranslatePipe],
   template: `
     <main class="wrap">
       <header class="top">
         <div>
-          <h1>User management</h1>
-          <p class="muted">{{ filtered().length }} user(s)</p>
+          <h1>{{ 'User management' | translate }}</h1>
+          <p class="muted">{{ filtered().length }} {{ 'user(s)' | translate }}</p>
         </div>
         <div class="tools">
-          <input class="search" placeholder="Search by name or email" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          <input class="search" [placeholder]="'Search by name or email' | translate" [ngModel]="query()" (ngModelChange)="query.set($event)" />
           <select class="search" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
-            <option value="all">All roles</option>
-            @for (r of roles; track r) { <option [value]="r">{{ roleLabel(r) }}</option> }
+            <option value="all">{{ 'All roles' | translate }}</option>
+            @for (r of roles; track r) { <option [value]="r">{{ roleLabel(r) | translate }}</option> }
           </select>
-          <button type="button" class="primary" (click)="openCreate()">+ New user</button>
+          <button type="button" class="primary" (click)="openCreate()">+ {{ 'New user' | translate }}</button>
         </div>
       </header>
 
-      @if (error()) { <p class="err">{{ error() }}</p> }
-      @if (info()) { <p class="ok">{{ info() }}</p> }
+      @if (error()) { <p class="err">{{ error() | translate }}</p> }
+      @if (info()) { <p class="ok">{{ info() | translate }}</p> }
 
       @if (formOpen()) {
         <section class="card">
-          <h2>{{ editingId() ? 'Edit user' : 'New user' }}</h2>
+          <h2>{{ (editingId() ? 'Edit user' : 'New user') | translate }}</h2>
           <form (ngSubmit)="save()" class="form">
-            <label>Full name <input name="fullName" [(ngModel)]="form.fullName" required /></label>
-            <label>Email <input name="email" type="email" autocomplete="off" [(ngModel)]="form.email" [disabled]="!!editingId()" required /></label>
+            <label>{{ 'Full name' | translate }} <input name="fullName" [(ngModel)]="form.fullName" required /></label>
+            <label>{{ 'Email' | translate }} <input name="email" type="email" autocomplete="off" [(ngModel)]="form.email" [disabled]="!!editingId()" required /></label>
             @if (!editingId()) {
-              <label>Password <input name="password" type="password" autocomplete="new-password" [(ngModel)]="form.password" /></label>
+              <label>{{ 'Password' | translate }} <input name="password" type="password" autocomplete="new-password" [(ngModel)]="form.password" /></label>
             }
-            <label>Phone <input name="phone" [(ngModel)]="form.phone" /></label>
-            <label>Role
+            <label>{{ 'Phone' | translate }} <input name="phone" [(ngModel)]="form.phone" /></label>
+            <label>{{ 'Role' | translate }}
               <select name="role" [(ngModel)]="form.role">
                 @for (r of roles; track r) { <option [value]="r">{{ roleLabel(r) }}</option> }
               </select>
             </label>
             <div class="actions">
-              <button type="submit" class="primary" [disabled]="saving()">Save</button>
-              <button type="button" (click)="closeForm()">Cancel</button>
+              <button type="submit" class="primary" [disabled]="saving()">{{ 'Save' | translate }}</button>
+              <button type="button" (click)="closeForm()">{{ 'Cancel' | translate }}</button>
             </div>
           </form>
         </section>
@@ -53,26 +54,26 @@ import { AdminUser, UsersApi } from '../users-api';
 
       <section class="card table-card">
         @if (loading()) {
-          <p class="muted">Loading…</p>
+          <p class="muted">{{ 'Loading…' | translate }}</p>
         } @else {
           <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>{{ 'Name' | translate }}</th><th>{{ 'Email' | translate }}</th><th>{{ 'Phone' | translate }}</th><th>{{ 'Role' | translate }}</th><th>{{ 'Status' | translate }}</th><th></th></tr></thead>
             <tbody>
               @for (u of filtered(); track u.id) {
                 <tr>
                   <td>{{ u.fullName || '—' }}</td>
                   <td>{{ u.email }}</td>
                   <td>{{ u.phone || '—' }}</td>
-                  <td><span class="badge">{{ roleLabel(u.role) }}</span></td>
-                  <td><span class="badge" [class.off]="u.suspended">{{ u.suspended ? 'suspended' : 'active' }}</span></td>
+                  <td><span class="badge">{{ roleLabel(u.role) | translate }}</span></td>
+                  <td><span class="badge" [class.off]="u.suspended">{{ (u.suspended ? 'suspended' : 'active') | translate }}</span></td>
                   <td class="row-actions">
-                    <button type="button" class="action-btn" (click)="openEdit(u)">Edit</button>
-                    <button type="button" class="action-btn" [disabled]="isMe(u)" (click)="toggleSuspend(u)">{{ u.suspended ? 'Activate' : 'Suspend' }}</button>
-                    <button type="button" class="action-btn danger" [disabled]="isMe(u)" (click)="remove(u)">Delete</button>
+                    <button type="button" class="action-btn" (click)="openEdit(u)">{{ 'Edit' | translate }}</button>
+                    <button type="button" class="action-btn" [disabled]="isMe(u)" (click)="toggleSuspend(u)">{{ (u.suspended ? 'Activate' : 'Suspend') | translate }}</button>
+                    <button type="button" class="action-btn danger" [disabled]="isMe(u)" (click)="remove(u)">{{ 'Delete' | translate }}</button>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="muted">No users found.</td></tr>
+                <tr><td colspan="6" class="muted">{{ 'No users found.' | translate }}</td></tr>
               }
             </tbody>
           </table>

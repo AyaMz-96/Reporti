@@ -3,16 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './config';
 import { AuthApi } from './auth/auth-api';
-import { AppNotification, ReportResponse, ReportStatus } from './models';
-
-export interface ReportComment {
-  id: number;
-  reportId: number;
-  authorId: string;
-  authorName: string | null;
-  content: string;
-  createdAt: string;
-}
+import { AppNotification, ReportComment, ReportResponse, ReportStatus } from './models';
+export type { ReportComment } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class AgentWorkApi {

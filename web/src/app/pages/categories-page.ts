@@ -4,32 +4,33 @@ import { FormsModule } from '@angular/forms';
 import { Category } from '../models';
 import { CategoryApi } from '../category-api';
 import { readError } from '../report-api';
+import { TranslatePipe } from '../language';
 
 @Component({
   selector: 'app-categories-page',
-  imports: [FormsModule],
+  imports: [FormsModule, TranslatePipe],
   template: `
     <main class="wrap">
       <header class="top">
         <div>
-          <h1>Category management</h1>
-          <p class="muted">{{ categories().length }} category(ies)</p>
+          <h1>{{ 'Category management' | translate }}</h1>
+          <p class="muted">{{ categories().length }} {{ 'category(ies)' | translate }}</p>
         </div>
-        <button type="button" class="primary" (click)="openCreate()">+ New category</button>
+        <button type="button" class="primary" (click)="openCreate()">+ {{ 'New category' | translate }}</button>
       </header>
 
-      @if (error()) { <p class="err">{{ error() }}</p> }
-      @if (info()) { <p class="ok">{{ info() }}</p> }
+      @if (error()) { <p class="err">{{ error() | translate }}</p> }
+      @if (info()) { <p class="ok">{{ info() | translate }}</p> }
 
       @if (formOpen()) {
         <section class="card">
-          <h2>{{ editingId() ? 'Edit category' : 'New category' }}</h2>
+          <h2>{{ (editingId() ? 'Edit category' : 'New category') | translate }}</h2>
           <form (ngSubmit)="save()" class="form">
-            <label>Name <input name="name" [(ngModel)]="form.name" required /></label>
-            <label>Description <input name="description" [(ngModel)]="form.description" /></label>
+            <label>{{ 'Name' | translate }} <input name="name" [(ngModel)]="form.name" required /></label>
+            <label>{{ 'Description' | translate }} <input name="description" [(ngModel)]="form.description" /></label>
             <div class="actions">
-              <button type="submit" class="primary" [disabled]="saving()">Save</button>
-              <button type="button" class="action-btn" (click)="closeForm()">Cancel</button>
+              <button type="submit" class="primary" [disabled]="saving()">{{ 'Save' | translate }}</button>
+              <button type="button" class="action-btn" (click)="closeForm()">{{ 'Cancel' | translate }}</button>
             </div>
           </form>
         </section>
@@ -37,10 +38,10 @@ import { readError } from '../report-api';
 
       <section class="card table-card">
         @if (loading()) {
-          <p class="muted">Loading…</p>
+          <p class="muted">{{ 'Loading…' | translate }}</p>
         } @else {
           <table>
-            <thead><tr><th>ID</th><th>Name</th><th>Description</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>{{ 'Name' | translate }}</th><th>{{ 'Description' | translate }}</th><th></th></tr></thead>
             <tbody>
               @for (c of categories(); track c.id) {
                 <tr>
@@ -48,12 +49,12 @@ import { readError } from '../report-api';
                   <td>{{ c.name }}</td>
                   <td>{{ c.description || '—' }}</td>
                   <td class="row-actions">
-                    <button type="button" class="action-btn" (click)="openEdit(c)">Edit</button>
-                    <button type="button" class="action-btn danger" (click)="remove(c)">Delete</button>
+                    <button type="button" class="action-btn" (click)="openEdit(c)">{{ 'Edit' | translate }}</button>
+                    <button type="button" class="action-btn danger" (click)="remove(c)">{{ 'Delete' | translate }}</button>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="muted">No categories found.</td></tr>
+                <tr><td colspan="4" class="muted">{{ 'No categories found.' | translate }}</td></tr>
               }
             </tbody>
           </table>

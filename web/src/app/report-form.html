@@ -1,12 +1,12 @@
 <main class="report-page">
   <header class="form-header">
-    <p class="eyebrow">Community support</p>
-    <h1>Report a problem</h1>
-    <p>Share the details and location so your community can take action.</p>
+    <p class="eyebrow">{{ 'Community support' | translate }}</p>
+    <h1>{{ 'Report a problem' | translate }}</h1>
+    <p>{{ 'Share the details and location so your community can take action.' | translate }}</p>
   </header>
 
   @if (loadError()) {
-    <p class="banner error-banner" role="alert">{{ loadError() }}</p>
+    <p class="banner error-banner" role="alert">{{ loadError() | translate }}</p>
   }
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -14,62 +14,62 @@
       <div class="section-heading">
         <span>1</span>
         <div>
-          <h2>Problem details</h2>
-          <p>Tell us what happened</p>
+          <h2>{{ 'Problem details' | translate }}</h2>
+          <p>{{ 'Tell us what happened' | translate }}</p>
         </div>
       </div>
 
       <div class="field">
-        <label for="title">Title</label>
-        <input id="title" type="text" formControlName="title" placeholder="Brief summary of the issue" />
+        <label for="title">{{ 'Title' | translate }}</label>
+        <input id="title" type="text" formControlName="title" [placeholder]="'Brief summary of the issue' | translate" />
         @if (showError(form.controls.title)) {
           <small class="error">
-            {{ form.controls.title.hasError('required') ? 'Title is required' : 'At most 150 characters' }}
+            {{ (form.controls.title.hasError('required') ? 'Title is required' : 'At most 150 characters') | translate }}
           </small>
         }
       </div>
 
       <div class="field">
-        <label for="description">Description</label>
-        <textarea id="description" rows="5" formControlName="description" placeholder="Describe the problem, when it happens, and any useful context"></textarea>
+        <label for="description">{{ 'Description' | translate }}</label>
+        <textarea id="description" rows="5" formControlName="description" [placeholder]="'Describe the problem, when it happens, and any useful context' | translate"></textarea>
         @if (showError(form.controls.description)) {
           <small class="error">
-            {{ form.controls.description.hasError('required') ? 'Description is required' : 'At most 2000 characters' }}
+            {{ (form.controls.description.hasError('required') ? 'Description is required' : 'At most 2000 characters') | translate }}
           </small>
         }
       </div>
 
       <div class="two-columns">
         <div class="field">
-          <label for="category">Category</label>
+          <label for="category">{{ 'Category' | translate }}</label>
           <select id="category" formControlName="categoryId">
-            <option [ngValue]="null" disabled>Choose a category</option>
+            <option [ngValue]="null" disabled>{{ 'Choose a category' | translate }}</option>
             @for (category of categories(); track category.id) {
               <option [ngValue]="category.id">{{ category.name }}</option>
             }
           </select>
           @if (showError(form.controls.categoryId)) {
-            <small class="error">Choose a category</small>
+            <small class="error">{{ 'Choose a category' | translate }}</small>
           }
         </div>
 
         <div class="field">
-          <label for="sector">Sector</label>
+          <label for="sector">{{ 'Sector' | translate }}</label>
           <select id="sector" formControlName="sectorId">
-            <option [ngValue]="null" disabled>Choose a sector</option>
+            <option [ngValue]="null" disabled>{{ 'Choose a sector' | translate }}</option>
             @for (sector of sectors(); track sector.id) {
               <option [ngValue]="sector.id">{{ sector.name }}{{ sector.zone ? ' (' + sector.zone + ')' : '' }}</option>
             }
           </select>
           @if (showError(form.controls.sectorId)) {
-            <small class="error">Choose a sector</small>
+            <small class="error">{{ 'Choose a sector' | translate }}</small>
           }
         </div>
       </div>
 
       <div class="field">
-        <label>Priority</label>
-        <div class="priority-row" role="radiogroup" aria-label="Priority level">
+        <label>{{ 'Priority' | translate }}</label>
+        <div class="priority-row" role="radiogroup" [attr.aria-label]="'Priority level' | translate">
           @for (p of priorities; track p) {
             <button
               type="button"
@@ -83,11 +83,11 @@
               [disabled]="form.disabled"
               (click)="selectPriority(p)"
             >
-              {{ p }}
+              {{ p | translate }}
             </button>
           }
         </div>
-        <small class="priority-hint">Urgent reports are highlighted for agents and admins.</small>
+        <small class="priority-hint">{{ 'Urgent reports are highlighted for agents and admins.' | translate }}</small>
       </div>
     </section>
 
@@ -95,40 +95,40 @@
       <div class="section-heading">
         <span>2</span>
         <div>
-          <h2>Location</h2>
-          <p>Pin the exact place</p>
+          <h2>{{ 'Location' | translate }}</h2>
+          <p>{{ 'Pin the exact place' | translate }}</p>
         </div>
       </div>
 
       <button type="button" class="location-button" (click)="useMyLocation()" [disabled]="locating() || form.disabled">
         <span aria-hidden="true">⌖</span>
-        {{ locating() ? 'Locating…' : 'Use my current location' }}
+        {{ (locating() ? 'Locating…' : 'Use my current location') | translate }}
       </button>
       @if (locationError()) {
         <small class="error">{{ locationError() }}</small>
       }
 
       <div class="map-shell">
-        <div class="map" #locationMap aria-label="Pick a location on the map"></div>
+        <div class="map" #locationMap [attr.aria-label]="'Pick a location on the map' | translate"></div>
       </div>
-      <small class="map-hint">Click the map to place a pin, or drag the pin to adjust it.</small>
+      <small class="map-hint">{{ 'Click the map to place a pin, or drag the pin to adjust it.' | translate }}</small>
 
       <div class="two-columns location-fields">
         <div class="field">
-          <label for="latitude">Latitude</label>
+          <label for="latitude">{{ 'Latitude' | translate }}</label>
           <input id="latitude" type="number" step="any" formControlName="latitude" placeholder="-90 to 90" />
           @if (showError(form.controls.latitude)) {
             <small class="error">
-              {{ form.controls.latitude.hasError('required') ? 'Required' : 'Must be between -90 and 90' }}
+              {{ (form.controls.latitude.hasError('required') ? 'Required' : 'Must be between -90 and 90') | translate }}
             </small>
           }
         </div>
         <div class="field">
-          <label for="longitude">Longitude</label>
+          <label for="longitude">{{ 'Longitude' | translate }}</label>
           <input id="longitude" type="number" step="any" formControlName="longitude" placeholder="-180 to 180" />
           @if (showError(form.controls.longitude)) {
             <small class="error">
-              {{ form.controls.longitude.hasError('required') ? 'Required' : 'Must be between -180 and 180' }}
+              {{ (form.controls.longitude.hasError('required') ? 'Required' : 'Must be between -180 and 180') | translate }}
             </small>
           }
         </div>
@@ -139,8 +139,8 @@
       <div class="section-heading">
         <span>3</span>
         <div>
-          <h2>Photos &amp; videos</h2>
-          <p>Optional, but visual evidence helps</p>
+          <h2>{{ 'Photos & videos' | translate }}</h2>
+          <p>{{ 'Optional, but visual evidence helps' | translate }}</p>
         </div>
       </div>
 
@@ -155,8 +155,8 @@
       />
       <label class="file-drop" for="photos">
         <span class="upload-icon" aria-hidden="true">+</span>
-        <strong>Choose photos or videos</strong>
-        <small>Up to 10 MB per file, 30 MB total</small>
+        <strong>{{ 'Choose photos or videos' | translate }}</strong>
+        <small>{{ 'Up to 10 MB per file, 30 MB total' | translate }}</small>
       </label>
       @if (fileError()) {
         <small class="error">{{ fileError() }}</small>
@@ -171,15 +171,15 @@
     </section>
 
     @if (errorMessage()) {
-      <p class="banner error-banner" role="alert">{{ errorMessage() }}</p>
+      <p class="banner error-banner" role="alert">{{ errorMessage() | translate }}</p>
     }
     @if (successMessage()) {
-      <p class="banner success-banner" role="status">{{ successMessage() }}</p>
+      <p class="banner success-banner" role="status">{{ successMessage() | translate }}</p>
     }
 
     <button class="submit-button" type="submit" [disabled]="submitting() || loading()">
       <span aria-hidden="true">→</span>
-      {{ submitting() ? 'Sending…' : pendingUploadId() !== null ? 'Retry photo upload' : 'Submit report' }}
+      {{ (submitting() ? 'Sending…' : pendingUploadId() !== null ? 'Retry photo upload' : 'Submit report') | translate }}
     </button>
   </form>
 </main>

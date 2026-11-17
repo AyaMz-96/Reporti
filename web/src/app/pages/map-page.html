@@ -1,23 +1,23 @@
 <main class="map-page">
   <header class="map-header">
     <div>
-      <p class="eyebrow">Live community activity</p>
-      <h1>Reports map</h1>
+      <p class="eyebrow">{{ 'Live community activity' | translate }}</p>
+      <h1>{{ 'Reports map' | translate }}</h1>
     </div>
     @if (!loading() && !errorMessage()) {
-      <span class="report-count">{{ reports().length }} report(s)</span>
+      <span class="report-count">{{ reports().length }} {{ 'report(s)' | translate }}</span>
     }
   </header>
 
   @if (loading()) {
     <div class="map-loading" role="status">
-      <app-loading-spinner label="Loading reports map" />
+      <app-loading-spinner [label]="'Loading reports map' | translate" />
     </div>
   } @else if (errorMessage()) {
-    <p class="map-error" role="alert">{{ errorMessage() }}</p>
+    <p class="map-error" role="alert">{{ errorMessage() | translate }}</p>
   } @else {
     <div class="map-shell">
-      <div class="map" #map aria-label="Map showing reported community issues"></div>
+      <div class="map" #map [attr.aria-label]="'Map showing reported community issues' | translate"></div>
     </div>
   }
 </main>

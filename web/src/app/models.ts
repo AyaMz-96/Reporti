@@ -37,6 +37,15 @@ export interface ReportResponse {
   mediaUrls: string[];
 }
 
+export interface ReportComment {
+  id: number;
+  reportId: number;
+  authorId: string;
+  authorName: string | null;
+  content: string;
+  createdAt: string;
+}
+
 export type NotificationType =
   | 'STATUS_CHANGED'
   | 'NEW_COMMENT'

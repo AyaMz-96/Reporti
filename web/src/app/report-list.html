@@ -1,9 +1,9 @@
 <section class="reports">
   <div class="reports-header">
     <div class="heading">
-      <p class="eyebrow">Community activity</p>
-      <h1>Reports</h1>
-      <p>Browse and filter issues reported by the community.</p>
+      <p class="eyebrow">{{ 'Community activity' | translate }}</p>
+      <h1>{{ 'Reports' | translate }}</h1>
+      <p>{{ 'Browse and filter issues reported by the community.' | translate }}</p>
     </div>
 
     <div class="toolbar">
@@ -14,8 +14,8 @@
         </svg>
         <input
           type="search"
-          placeholder="Search reports..."
-          aria-label="Search reports"
+          [placeholder]="'Search reports...' | translate"
+          [attr.aria-label]="'Search reports' | translate"
           [value]="search()"
           (input)="onSearch($event)"
         />
@@ -25,7 +25,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 6h16M7 12h10m-7 6h4"></path>
         </svg>
-        Filter
+        {{ 'Filter' | translate }}
         @if (categoryId() !== null || status() !== null || priority() !== null) {
           <span class="active-dot"></span>
         }
@@ -34,19 +34,19 @@
 
     @if (filterOpen()) {
       <div class="filter-backdrop" (click)="closeFilters()"></div>
-      <aside class="filter-window" role="dialog" aria-label="Report filters">
+      <aside class="filter-window" role="dialog" [attr.aria-label]="'Report filters' | translate">
         <div class="filter-window-header">
           <div>
-            <span class="filter-kicker">Refine results</span>
-            <h3>Filters</h3>
+            <span class="filter-kicker">{{ 'Refine results' | translate }}</span>
+            <h3>{{ 'Filters' | translate }}</h3>
           </div>
-          <button type="button" class="close-button" aria-label="Close filters" (click)="closeFilters()">×</button>
+          <button type="button" class="close-button" [attr.aria-label]="'Close filters' | translate" (click)="closeFilters()">×</button>
         </div>
 
         <label>
-          Category
+          {{ 'Category' | translate }}
           <select [value]="categoryId() ?? ''" (change)="onCategory($event)">
-            <option value="">All categories</option>
+            <option value="">{{ 'All categories' | translate }}</option>
             @for (category of categories(); track category.id) {
               <option [value]="category.id">{{ category.name }}</option>
             }
@@ -54,70 +54,162 @@
         </label>
 
         <label>
-          Status
+          {{ 'Status' | translate }}
           <select [value]="status() ?? ''" (change)="onStatus($event)">
-            <option value="">All statuses</option>
+            <option value="">{{ 'All statuses' | translate }}</option>
             @for (item of statuses; track item) {
-              <option [value]="item">{{ item.replace('_', ' ') }}</option>
+              <option [value]="item">{{ item.replace('_', ' ') | translate }}</option>
             }
           </select>
         </label>
 
         <label>
-          Priority
+          {{ 'Priority' | translate }}
           <select [value]="priority() ?? ''" (change)="onPriority($event)">
-            <option value="">All priorities</option>
+            <option value="">{{ 'All priorities' | translate }}</option>
             @for (item of priorities; track item) {
-              <option [value]="item">{{ item }}</option>
+              <option [value]="item">{{ item | translate }}</option>
             }
           </select>
         </label>
 
         <div class="filter-actions">
-          <button type="button" class="reset-button" (click)="reset()">Reset</button>
-          <button type="button" class="apply-button" (click)="closeFilters()">Show {{ filtered().length }} reports</button>
+          <button type="button" class="reset-button" (click)="reset()">{{ 'Reset' | translate }}</button>
+          <button type="button" class="apply-button" (click)="closeFilters()">{{ 'Show' | translate }} {{ filtered().length }} {{ 'reports' | translate }}</button>
         </div>
       </aside>
     }
   </div>
 
   @if (errorMessage()) {
-    <p class="error">{{ errorMessage() }}</p>
+    <p class="error">{{ errorMessage() | translate }}</p>
   }
 
   @if (loading()) {
     <div class="loading-state" role="status">
-      <app-loading-spinner label="Loading reports" />
+      <app-loading-spinner [label]="'Loading reports' | translate" />
     </div>
   } @else if (filtered().length === 0 && !errorMessage()) {
-    <p class="empty">No reports match your search.</p>
+    <p class="empty">{{ 'No reports match your search.' | translate }}</p>
   } @else {
-    <p class="count">{{ filtered().length }} report(s)</p>
+    <div class="feed">
+      <p class="count">{{ filtered().length }} {{ 'report(s)' | translate }}</p>
 
-    <ul>
-      @for (report of pageItems(); track report.id) {
-        <li>
-          <div class="title">{{ report.title }}</div>
-          <div class="meta">
-            <span class="tag">{{ categoryName(report.categoryId) }}</span>
-            <span class="tag">{{ report.status.replace('_', ' ') }}</span>
-            <span class="tag" [class.urgent]="report.priority === 'URGENT'">{{ report.priority }}</span>
-            <span>{{ report.createdAt | date: 'short' }}</span>
-          </div>
-        </li>
-      }
-    </ul>
+      <ul class="feed-list">
+        @for (report of pageItems(); track report.id) {
+          <li>
+            <article class="report-post">
+              <header class="post-header">
+                <span class="author-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="8" r="3.25"></circle>
+                    <path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path>
+                  </svg>
+                </span>
+                <div class="post-byline">
+                  <strong>{{ 'Community report' | translate }}</strong>
+                  <div class="post-meta">
+                    <time [attr.datetime]="report.createdAt">{{ report.createdAt | date: 'short':undefined:language.locale }}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ categoryName(report.categoryId) }}</span>
+                  </div>
+                </div>
+                <span class="tag status-tag">{{ report.status.replace('_', ' ') | translate }}</span>
+              </header>
 
-    <div class="pagination">
-      <button type="button" class="page-button previous" [disabled]="page() === 0" (click)="previous()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
-        <span>Previous</span>
-      </button>
-      <span class="page-indicator">Page <strong>{{ page() + 1 }}</strong> of {{ pageCount() }}</span>
-      <button type="button" class="page-button next" [disabled]="page() >= pageCount() - 1" (click)="next()">
-        <span>Next</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-      </button>
+              <div class="post-content">
+                <h2>{{ report.title }}</h2>
+                <p>{{ report.description }}</p>
+              </div>
+
+              @if (report.mediaUrls.length > 0) {
+                <div class="post-media">
+                  @for (url of report.mediaUrls; track url) {
+                    @if (isVideo(url)) {
+                      <video [src]="url" controls preload="metadata" [attr.aria-label]="report.title"></video>
+                    } @else {
+                      <img [src]="url" [alt]="report.title" loading="lazy" />
+                    }
+                  }
+                </div>
+              }
+
+              <footer class="post-footer">
+                <span class="tag" [class.urgent]="report.priority === 'URGENT'">{{ report.priority | translate }}</span>
+                <span class="report-id">#{{ report.id }}</span>
+              </footer>
+
+              <section class="comments-section" [attr.aria-label]="'Comments' | translate">
+                <h3>{{ 'Comments' | translate }} <span>({{ commentsFor(report.id).length }})</span></h3>
+
+                @if (commentsLoading()[report.id]) {
+                  <p class="comments-message">{{ 'Loading comments…' | translate }}</p>
+                } @else if (commentsErrors()[report.id]) {
+                  <div class="comments-error" role="alert">
+                    <span>{{ commentsErrors()[report.id] }}</span>
+                    <button type="button" class="retry-comments" (click)="retryComments(report.id)">
+                      {{ 'Retry' | translate }}
+                    </button>
+                  </div>
+                } @else {
+                  <div class="comments-list">
+                    @for (comment of commentsFor(report.id); track comment.id) {
+                      <article class="comment">
+                        <div class="comment-meta">
+                          <strong>{{ comment.authorName || ('Community member' | translate) }}</strong>
+                          <time [attr.datetime]="comment.createdAt">
+                            {{ comment.createdAt | date: 'short':undefined:language.locale }}
+                          </time>
+                        </div>
+                        <p>{{ comment.content }}</p>
+                      </article>
+                    } @empty {
+                      <p class="comments-message">{{ 'No comments yet.' | translate }}</p>
+                    }
+                  </div>
+                }
+
+                @if (auth.user()) {
+                  <form class="comment-form" (ngSubmit)="submitComment(report.id)">
+                    <textarea
+                      rows="2"
+                      maxlength="2000"
+                      required
+                      [attr.aria-label]="'Write a comment...' | translate"
+                      [placeholder]="'Write a comment...' | translate"
+                      [value]="commentDraft(report.id)"
+                      (input)="updateCommentDraft(report.id, $event)"
+                    ></textarea>
+                    <button
+                      type="submit"
+                      [disabled]="commentSubmitting()[report.id] || !commentDraft(report.id).trim()"
+                    >{{ (commentSubmitting()[report.id] ? 'Posting…' : 'Post comment') | translate }}</button>
+                  </form>
+                } @else {
+                  <p class="comment-login-prompt">
+                    {{ 'Sign in to join the conversation.' | translate }}
+                    <a routerLink="/login">{{ 'Log in' | translate }}</a>
+                    <span aria-hidden="true">·</span>
+                    <a routerLink="/register">{{ 'Create an account' | translate }}</a>
+                  </p>
+                }
+              </section>
+            </article>
+          </li>
+        }
+      </ul>
+
+      <div class="pagination">
+        <button type="button" class="page-button previous" [disabled]="page() === 0" (click)="previous()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          <span>{{ 'Previous' | translate }}</span>
+        </button>
+        <span class="page-indicator">{{ 'Page' | translate }} <strong>{{ page() + 1 }}</strong> {{ 'of' | translate }} {{ pageCount() }}</span>
+        <button type="button" class="page-button next" [disabled]="page() >= pageCount() - 1" (click)="next()">
+          <span>{{ 'Next' | translate }}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+      </div>
     </div>
   }
 </section>

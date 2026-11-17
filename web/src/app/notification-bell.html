@@ -2,7 +2,7 @@
   <button
     type="button"
     class="bell-button"
-    aria-label="Notifications"
+    [attr.aria-label]="'Notifications' | translate"
     [attr.aria-expanded]="open()"
     (click)="toggle()"
   >
@@ -15,30 +15,30 @@
   @if (open()) {
     <section class="panel">
       <header class="panel-header">
-        <h2>Notifications</h2>
+        <h2>{{ 'Notifications' | translate }}</h2>
         @if (unreadCount() > 0) {
-          <button type="button" class="link" (click)="markAllAsRead()">Mark all as read</button>
+          <button type="button" class="link" (click)="markAllAsRead()">{{ 'Mark all as read' | translate }}</button>
         }
       </header>
 
       @if (errorMessage()) {
-        <p class="error">{{ errorMessage() }}</p>
+        <p class="error">{{ errorMessage() | translate }}</p>
       }
 
       @if (loading()) {
         <div class="loading-state" role="status">
-          <app-loading-spinner label="Loading notifications" />
+          <app-loading-spinner [label]="'Loading notifications' | translate" />
         </div>
       } @else if (notifications().length === 0) {
-        <p class="empty">No notifications yet.</p>
+        <p class="empty">{{ 'No notifications yet.' | translate }}</p>
       } @else {
         <ul>
           @for (notification of notifications(); track notification.id) {
             <li [class.unread]="!notification.isRead">
               <button type="button" class="item" (click)="markAsRead(notification)">
-                <span class="type">{{ label(notification) }}</span>
+                <span class="type">{{ label(notification) | translate }}</span>
                 <span class="message">{{ notification.message }}</span>
-                <span class="date">{{ notification.createdAt | date: 'short' }}</span>
+                <span class="date">{{ notification.createdAt | date: 'short':undefined:language.locale }}</span>
               </button>
             </li>
           }
