@@ -40,6 +40,20 @@ data class ReportResponse(
     val mediaUrls: List<String>,
 )
 
+/** A sector manager's request asking an agent to take a report (the agent accepts or declines). */
+data class AssignmentRequestDto(
+    val id: Long,
+    val reportId: Long,
+    val reportTitle: String,
+    val categoryId: Long,
+    val sectorId: Long,
+    val priority: String,
+    val agentId: String,
+    val agentName: String?,
+    val status: String,
+    val createdAt: String?,
+)
+
 data class PublicCommentDto(
     val id: Long,
     val reportId: Long,

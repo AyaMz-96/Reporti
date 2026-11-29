@@ -3,6 +3,7 @@ package com.example.reporti.ui.assignments
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.reporti.data.AgentRepository
+import com.example.reporti.data.AssignmentRequestDto
 import com.example.reporti.data.ReportResponse
 import com.example.reporti.data.toUserMessage
 import kotlinx.coroutines.CancellationException
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AssignmentUiState(
+    val requests: List<AssignmentRequestDto> = emptyList(),
+    val answering: Boolean = false,
     val available: List<ReportResponse> = emptyList(),
     val active: List<ReportResponse> = emptyList(),
     val availableLoading: Boolean = false,
@@ -37,9 +40,19 @@ class AssignmentViewModel : ViewModel() {
         _state.value = AssignmentUiState()
     }
 
-    fun load() {
-        _state.update { it.copy(availableLoading = true, activeLoading = true, error = null) }
+    fun load(keepError: Boolean = false) {
+        _state.update { it.copy(availableLoading = true, activeLoading = true, error = if (keepError) it.error else null) }
 
+        viewModelScope.launch {
+            try {
+                val requests = AgentRepository.getMyRequests()
+                _state.update { it.copy(requests = requests) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.toUserMessage()) }
+            }
+        }
         viewModelScope.launch {
             try {
                 val available = AgentRepository.getMyAvailable()
@@ -80,6 +93,40 @@ class AssignmentViewModel : ViewModel() {
             } catch (e: Exception) {
                 _state.update { it.copy(claiming = false, error = e.toUserMessage()) }
             }
+        }
+    }
+
+    fun acceptRequest(request: AssignmentRequestDto) {
+        if (_state.value.answering) return
+        viewModelScope.launch {
+            _state.update { it.copy(answering = true, error = null, message = null) }
+            try {
+                AgentRepository.acceptRequest(request.id)
+                _state.update {
+                    it.copy(answering = false, message = "You accepted report #${request.reportId}. It's now IN PROGRESS.")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(answering = false, error = e.toUserMessage()) }
+            }
+            load(keepError = true)
+        }
+    }
+
+    fun declineRequest(request: AssignmentRequestDto) {
+        if (_state.value.answering) return
+        viewModelScope.launch {
+            _state.update { it.copy(answering = true, error = null, message = null) }
+            try {
+                AgentRepository.declineRequest(request.id)
+                _state.update { it.copy(answering = false, message = "You declined report #${request.reportId}.") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(answering = false, error = e.toUserMessage()) }
+            }
+            load(keepError = true)
         }
     }
 

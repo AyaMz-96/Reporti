@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.reporti.data.AssignmentRequestDto
 import com.example.reporti.data.ReportResponse
 import com.example.reporti.ui.priorityColor
 import com.example.reporti.ui.statusColor
@@ -64,6 +66,28 @@ fun AssignmentScreen(
         contentPadding = PaddingValues(top = 16.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (state.requests.isNotEmpty()) {
+            item {
+                Text("Assignment requests", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Your sector manager asks you to take these reports",
+                    fontSize = 13.sp,
+                    color = Color.Gray,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            items(state.requests, key = { "rq-${it.id}" }) { request ->
+                RequestCard(
+                    request = request,
+                    enabled = !state.answering,
+                    onAccept = { vm.acceptRequest(request) },
+                    onDecline = { vm.declineRequest(request) },
+                )
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+
         item {
             Text("Available for you", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
@@ -187,6 +211,44 @@ fun AssignmentScreen(
                 ) { Text("Cancel") }
             },
         )
+    }
+}
+
+@Composable
+private fun RequestCard(
+    request: AssignmentRequestDto,
+    enabled: Boolean,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("#${request.reportId}", fontSize = 12.sp, color = Color.Gray)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    request.priority,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = priorityColor(request.priority),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(request.reportTitle, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onDecline, enabled = enabled, modifier = Modifier.weight(1f)) {
+                    Text("Decline")
+                }
+                Button(onClick = onAccept, enabled = enabled, modifier = Modifier.weight(1f)) {
+                    Text("Accept")
+                }
+            }
+        }
     }
 }
 

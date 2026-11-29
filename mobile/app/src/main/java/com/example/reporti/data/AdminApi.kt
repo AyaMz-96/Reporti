@@ -32,6 +32,12 @@ interface AdminApi {
         @Query("sectorId") sectorId: Long?,
     ): List<AdminUserDto>
 
+    @GET("reports/sector/requests")
+    suspend fun getSectorRequests(): List<AssignmentRequestDto>
+
+    @GET("reports/sector")
+    suspend fun getSectorReports(): List<ReportResponse>
+
     @PATCH("reports/{id}/assign")
     suspend fun assignReport(@Path("id") reportId: Long, @Body body: AssignReportBody): ReportResponse
 }

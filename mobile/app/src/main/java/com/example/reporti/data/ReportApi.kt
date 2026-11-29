@@ -47,9 +47,9 @@ interface AgentApi {
     @GET("agents/me/available") suspend fun getMyAvailable(): List<ReportResponse>
     @GET("agents/me/active") suspend fun getMyActive(): List<ReportResponse>
     @POST("agents/me/claim/{reportId}") suspend fun claimReport(@Path("reportId") reportId: Long): ReportResponse
-    @GET("agents/me/notifications") suspend fun notifications(): List<NotificationDto>
-    @PATCH("agents/me/notifications/{id}/read") suspend fun markRead(@Path("id") id: Long): Response<ResponseBody>
-    @PATCH("agents/me/notifications/read-all") suspend fun markAllRead(): Response<ResponseBody>
+    @GET("agents/me/requests") suspend fun getMyRequests(): List<AssignmentRequestDto>
+    @POST("agents/me/requests/{id}/accept") suspend fun acceptRequest(@Path("id") id: Long): ReportResponse
+    @POST("agents/me/requests/{id}/decline") suspend fun declineRequest(@Path("id") id: Long)
 }
 
 object ApiClient {

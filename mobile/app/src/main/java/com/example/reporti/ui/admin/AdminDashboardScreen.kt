@@ -549,7 +549,6 @@ fun AdminDashboardScreen(
                 NavTile("Users", "All accounts — create, edit, suspend", onClick = { onNavigate(AdminPage.Users) })
                 NavTile("Agents", "Agents and their assignment categories", onClick = { onNavigate(AdminPage.Agents) })
                 NavTile("Categories", "Categories used when filing a report", onClick = { onNavigate(AdminPage.Categories) })
-                NavTile("Assignments", "Dispatch received reports to agents", onClick = { onNavigate(AdminPage.Assignments) })
             }
         }
     }

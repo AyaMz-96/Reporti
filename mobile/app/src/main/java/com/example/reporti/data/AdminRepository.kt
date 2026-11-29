@@ -38,6 +38,10 @@ object AdminRepository {
     suspend fun getAvailableAgents(categoryId: Long?, sectorId: Long?): List<AdminUser> =
         api.getAvailableAgents(categoryId, sectorId).map(AdminUser::from)
 
+    suspend fun getSectorRequests(): List<AssignmentRequestDto> = api.getSectorRequests()
+
+    suspend fun getSectorReports(): List<ReportResponse> = api.getSectorReports()
+
     suspend fun assignReport(reportId: Long, agentId: String): ReportResponse =
         api.assignReport(reportId, AssignReportBody(agentId))
 }

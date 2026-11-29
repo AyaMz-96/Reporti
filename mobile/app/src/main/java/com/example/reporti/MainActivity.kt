@@ -31,6 +31,8 @@ import com.example.reporti.ui.ReportFormScreen
 import com.example.reporti.ui.admin.AdminHubScreen
 import com.example.reporti.ui.assignments.AssignmentScreen
 import com.example.reporti.ui.assignments.AssignmentViewModel
+import com.example.reporti.ui.assignments.SectorAssignmentsScreen
+import com.example.reporti.ui.assignments.SectorReportsScreen
 import com.example.reporti.ui.auth.AuthGate
 import com.example.reporti.ui.auth.AccountScreen
 import com.example.reporti.ui.home.HomeScreen
@@ -103,6 +105,7 @@ enum class Screen(val title: String, @DrawableRes val icon: Int) {
     Report("Report", R.drawable.ic_edit),
     Admin("Admin", R.drawable.ic_person),
     Assignments("Assignments", R.drawable.ic_notifications),
+    SectorReports("Sector", R.drawable.ic_search),
     Map("Map", R.drawable.ic_map),
     Notifications("Notifications", R.drawable.ic_notifications),
     Profile("Profile", R.drawable.ic_person),
@@ -122,6 +125,7 @@ fun MainScreen(
         Screen.entries.filter { screen ->
             when (screen) {
                 Screen.Assignments -> role == "agent" || role == "sector_manager"
+                Screen.SectorReports -> role == "sector_manager"
                 Screen.Admin -> role == "admin"
                 else -> true
             }
@@ -145,7 +149,6 @@ fun MainScreen(
     LaunchedEffect(currentUser?.id) { assignmentVm.reset() }
 
     val notificationVm: NotificationViewModel = viewModel()
-    LaunchedEffect(role) { notificationVm.setAgentMode(role == "agent" || role == "sector_manager") }
     val homeVm: HomeViewModel = viewModel()
     // Efface la bannière quand l'utilisateur connecté change
     LaunchedEffect(currentUser?.id) { homeVm.clearDisputeFeedback() }
@@ -175,7 +178,20 @@ fun MainScreen(
                 bottomContentPadding = navBarHeight + 16.dp,
             )
             Screen.Assignments -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                AssignmentScreen(vm = assignmentVm, bottomContentPadding = navBarHeight + 16.dp)
+                if (role == "sector_manager") {
+                    SectorAssignmentsScreen(
+                        sectorId = currentUser?.sectorId,
+                        bottomContentPadding = navBarHeight + 16.dp,
+                    )
+                } else {
+                    AssignmentScreen(vm = assignmentVm, bottomContentPadding = navBarHeight + 16.dp)
+                }
+            }
+            Screen.SectorReports -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                SectorReportsScreen(
+                    sectorId = currentUser?.sectorId,
+                    bottomContentPadding = navBarHeight + 16.dp,
+                )
             }
             Screen.Admin -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
                 AdminHubScreen(

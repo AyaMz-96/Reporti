@@ -8,4 +8,7 @@ object AgentRepository {
     suspend fun getMyAvailable(): List<ReportResponse> = ApiClient.agentApi.getMyAvailable()
     suspend fun getMyActive(): List<ReportResponse> = ApiClient.agentApi.getMyActive()
     suspend fun claimReport(id: Long): ReportResponse = ApiClient.agentApi.claimReport(id)
+    suspend fun getMyRequests(): List<AssignmentRequestDto> = ApiClient.agentApi.getMyRequests()
+    suspend fun acceptRequest(id: Long): ReportResponse = ApiClient.agentApi.acceptRequest(id)
+    suspend fun declineRequest(id: Long) = ApiClient.agentApi.declineRequest(id)
 }

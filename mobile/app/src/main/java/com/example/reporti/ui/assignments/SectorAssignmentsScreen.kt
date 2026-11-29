@@ -1,4 +1,4 @@
-package com.example.reporti.ui.admin
+package com.example.reporti.ui.assignments
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,17 +20,20 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.reporti.data.AdminRepository
 import com.example.reporti.data.AdminUser
-import com.example.reporti.data.ApiClient
+import com.example.reporti.data.AssignmentRequestDto
 import com.example.reporti.data.ReportResponse
 import com.example.reporti.data.toUserMessage
+import com.example.reporti.ui.admin.AdminBanner
+import com.example.reporti.ui.admin.AdminTopBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class AdminAssignmentsUiState(
+data class SectorAssignmentsUiState(
     val reports: List<ReportResponse> = emptyList(),
+    val pending: Map<Long, AssignmentRequestDto> = emptyMap(),
     val availableFor: ReportResponse? = null,
     val availableAgents: List<AdminUser> = emptyList(),
     val loading: Boolean = false,
@@ -40,17 +43,17 @@ data class AdminAssignmentsUiState(
     val message: String? = null,
 )
 
-class AdminAssignmentsViewModel : ViewModel() {
-    private val _state = MutableStateFlow(AdminAssignmentsUiState())
+class SectorAssignmentsViewModel : ViewModel() {
+    private val _state = MutableStateFlow(SectorAssignmentsUiState())
     val state = _state.asStateFlow()
 
-    fun load() {
+    fun load(sectorId: Long?) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val all = ApiClient.api.getReports()
-                val received = all.filter { it.status == "RECEIVED" }
-                _state.update { it.copy(reports = received, loading = false) }
+                val received = AdminRepository.getSectorReports().filter { it.status == "RECEIVED" }
+                val pending = AdminRepository.getSectorRequests().associateBy { it.reportId }
+                _state.update { it.copy(reports = received, pending = pending, loading = false) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { _state.update { it.copy(loading = false, error = e.toUserMessage()) } }
         }
@@ -73,7 +76,7 @@ class AdminAssignmentsViewModel : ViewModel() {
         _state.update { it.copy(availableFor = null, availableAgents = emptyList()) }
     }
 
-    fun assign(agentId: String) {
+    fun assign(agentId: String, sectorId: Long?) {
         val report = _state.value.availableFor ?: return
         viewModelScope.launch {
             _state.update { it.copy(assigning = true, error = null) }
@@ -84,10 +87,10 @@ class AdminAssignmentsViewModel : ViewModel() {
                         assigning = false,
                         availableFor = null,
                         availableAgents = emptyList(),
-                        message = "Report #${report.id} assigned. Status is now IN PROGRESS.",
+                        message = "Request sent for report #${report.id}. It will be assigned once the agent accepts.",
                     )
                 }
-                load()
+                load(sectorId)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { _state.update { it.copy(assigning = false, error = e.toUserMessage()) } }
         }
@@ -95,16 +98,16 @@ class AdminAssignmentsViewModel : ViewModel() {
 }
 
 @Composable
-fun AdminAssignmentsScreen(
+fun SectorAssignmentsScreen(
+    sectorId: Long?,
     bottomContentPadding: Dp,
-    onBack: () -> Unit,
-    vm: AdminAssignmentsViewModel = viewModel(),
+    vm: SectorAssignmentsViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(sectorId) { vm.load(sectorId) }
 
     Column(Modifier.fillMaxSize()) {
-        AdminTopBar("Assignments", onBack = onBack)
+        AdminTopBar("Assignments")
 
         state.error?.let { AdminBanner(it, isError = true) }
         state.message?.let { AdminBanner(it, isError = false) }
@@ -112,14 +115,17 @@ fun AdminAssignmentsScreen(
         if (state.loading && state.reports.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if (state.reports.isEmpty()) {
-            Text("No reports waiting for assignment.", Modifier.padding(24.dp), color = Color.Gray)
+            Text(
+                "No reports waiting for assignment in your sector.",
+                Modifier.padding(24.dp), color = Color.Gray,
+            )
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, bottomContentPadding),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.reports, key = { it.id }) { report ->
-                    ReportAssignRow(report, onAssign = { vm.openAssign(report) })
+                    ReportAssignRow(report, state.pending[report.id], onAssign = { vm.openAssign(report) })
                 }
             }
         }
@@ -160,8 +166,8 @@ fun AdminAssignmentsScreen(
                                     }
                                     Button(
                                         enabled = !state.assigning,
-                                        onClick = { vm.assign(agent.id) },
-                                    ) { Text("Assign") }
+                                        onClick = { vm.assign(agent.id, sectorId) },
+                                    ) { Text("Send request") }
                                 }
                             }
                         }
@@ -176,7 +182,7 @@ fun AdminAssignmentsScreen(
 }
 
 @Composable
-private fun ReportAssignRow(report: ReportResponse, onAssign: () -> Unit) {
+private fun ReportAssignRow(report: ReportResponse, pending: AssignmentRequestDto?, onAssign: () -> Unit) {
     Surface(shape = RoundedCornerShape(12.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Text("#${report.id} · ${report.title}", fontWeight = FontWeight.Medium)
@@ -184,8 +190,16 @@ private fun ReportAssignRow(report: ReportResponse, onAssign: () -> Unit) {
                 "${report.priority} · ${report.createdAt?.take(10) ?: ""}",
                 fontSize = 12.sp, color = Color.Gray,
             )
+            if (pending != null) {
+                Text(
+                    "Awaiting ${pending.agentName ?: "the agent"}",
+                    fontSize = 12.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.SemiBold,
+                )
+            }
             Spacer(Modifier.height(8.dp))
-            Button(onClick = onAssign, modifier = Modifier.fillMaxWidth()) { Text("Assign an agent") }
+            Button(onClick = onAssign, modifier = Modifier.fillMaxWidth()) {
+                Text(if (pending != null) "Change agent" else "Assign an agent")
+            }
         }
     }
 }

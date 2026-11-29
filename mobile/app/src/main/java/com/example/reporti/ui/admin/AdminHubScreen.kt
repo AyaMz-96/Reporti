@@ -4,7 +4,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.unit.Dp
 import com.example.reporti.data.AuthViewModel
 
-enum class AdminPage { Dashboard, Users, Agents, Categories, Assignments }
+enum class AdminPage { Dashboard, Users, Agents, Categories }
 
 @Composable
 fun AdminHubScreen(
@@ -32,10 +32,6 @@ fun AdminHubScreen(
             onBack = { page = AdminPage.Dashboard },
         )
         AdminPage.Categories -> AdminCategoriesScreen(
-            bottomContentPadding = bottomContentPadding,
-            onBack = { page = AdminPage.Dashboard },
-        )
-        AdminPage.Assignments -> AdminAssignmentsScreen(
             bottomContentPadding = bottomContentPadding,
             onBack = { page = AdminPage.Dashboard },
         )
