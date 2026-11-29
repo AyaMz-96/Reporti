@@ -1,3 +1,49 @@
-.env
-node_modules/
+# Java / Maven / Gradle build outputs
 target/
+build/
+.gradle
+HELP.md
+!.mvn/wrapper/maven-wrapper.jar
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# IDEs & editors (STS, Eclipse, IntelliJ, NetBeans, VS Code)
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+.vscode/
+.kotlin
+
+# Logs & environment (secrets live in .env, see .env.example)
+*.log
+.env
+.env.*
+!.env.example
+
+# Node / Angular
+node_modules/
+dist/
+.cache/
+.angular/

@@ -7,6 +7,7 @@ Run these scripts once in the Supabase SQL Editor:
 
 - [`database/contact_feedback.sql`](database/contact_feedback.sql) creates the contact-feedback inbox table.
 - [`database/report_public_comments.sql`](database/report_public_comments.sql) creates the public discussion comments table. Public visitors can read comments; only authenticated users can submit them through the backend.
+- [`database/report_public_comments_replies.sql`](database/report_public_comments_replies.sql) adds reply support (`parent_comment_id`) and allows anonymous authors on public comments. Run it after `report_public_comments.sql`.
 - [`database/ai_features.sql`](database/ai_features.sql) adds the duplicate-tracking columns used by the AI features (see below).
 - [`database/report_translations.sql`](database/report_translations.sql) creates the cache for AI post translations (see below).
 

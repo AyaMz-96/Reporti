@@ -22,7 +22,7 @@ public class ReportPublicComment {
     @Column(name = "report_id", nullable = false)
     private Long reportId;
 
-    @Column(name = "author_id", nullable = false, columnDefinition = "uuid")
+    @Column(name = "author_id", columnDefinition = "uuid")
     private UUID authorId;
 
     @Column(name = "author_name")
@@ -30,6 +30,9 @@ public class ReportPublicComment {
 
     @Column(nullable = false, length = 2000)
     private String content;
+
+    @Column(name = "parent_comment_id")
+    private Long parentCommentId;
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -48,5 +51,7 @@ public class ReportPublicComment {
     public void setAuthorName(String authorName) { this.authorName = authorName; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public Long getParentCommentId() { return parentCommentId; }
+    public void setParentCommentId(Long parentCommentId) { this.parentCommentId = parentCommentId; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
 }

@@ -1,4 +1,3 @@
-
 package com.example.reporti.ui.theme
 
 import androidx.compose.ui.graphics.Color

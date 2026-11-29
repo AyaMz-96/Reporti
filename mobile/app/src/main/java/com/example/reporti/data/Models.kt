@@ -54,6 +54,21 @@ data class AssignmentRequestDto(
     val createdAt: String?,
 )
 
+data class PublicCommentDto(
+    val id: Long,
+    val reportId: Long,
+    val authorId: String? = null,
+    val authorName: String? = null,
+    val content: String,
+    val parentCommentId: Long? = null,
+    val createdAt: String? = null,
+)
+
+data class CreateCommentRequest(
+    val content: String,
+    val parentCommentId: Long? = null,
+)
+
 // ----- Home (search/filter) and notifications -----
 
 data class PageResponse<T>(val content: List<T>, val totalElements: Long)
@@ -78,3 +93,7 @@ data class ReportDto(
 )
 
 data class CountResponse(val count: Long)
+
+data class DisputeRequest(
+    val reason: String
+)

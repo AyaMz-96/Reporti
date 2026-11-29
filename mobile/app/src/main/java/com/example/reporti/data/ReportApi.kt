@@ -19,12 +19,28 @@ interface ReportApi {
     @GET("categories") suspend fun getCategories(): List<Category>
     @GET("sectors") suspend fun getSectors(): List<Sector>
     @GET("reports") suspend fun getReports(): List<ReportResponse>
+    @GET("reports/{id}") suspend fun getReport(@Path("id") id: Long): ReportResponse
     @POST("reports") suspend fun createReport(@Body request: CreateReportRequest): ReportResponse
     @Multipart @POST("reports/{id}/media")
     suspend fun uploadMedia(@Path("id") reportId: Long, @Part files: List<MultipartBody.Part>): List<String>
     @GET("notifications") suspend fun notifications(): List<NotificationDto>
     @PATCH("notifications/{id}/read") suspend fun markRead(@Path("id") id: Long): Response<ResponseBody>
     @PATCH("notifications/read-all") suspend fun markAllRead(): Response<ResponseBody>
+
+    @GET("reports/{reportId}/comments")
+    suspend fun getComments(@Path("reportId") reportId: Long): List<PublicCommentDto>
+
+    @POST("reports/{reportId}/comments")
+    suspend fun addComment(
+        @Path("reportId") reportId: Long,
+        @Body request: CreateCommentRequest
+    ): PublicCommentDto
+
+    @POST("reports/{reportId}/dispute")
+    suspend fun disputeReport(
+        @Path("reportId") reportId: Long,
+        @Body request: DisputeRequest
+    ): Response<ResponseBody>
 }
 
 interface AgentApi {

@@ -31,10 +31,10 @@ fun reportiTileSource(): OnlineTileSourceBase = object : OnlineTileSourceBase(
 ) {
     override fun getTileURLString(pMapTileIndex: Long): String =
         baseUrl +
-            MapTileIndex.getZoom(pMapTileIndex) + "/" +
-            MapTileIndex.getX(pMapTileIndex) + "/" +
-            MapTileIndex.getY(pMapTileIndex) +
-            mImageFilenameEnding + "?key=" + MAPTILER_KEY
+                MapTileIndex.getZoom(pMapTileIndex) + "/" +
+                MapTileIndex.getX(pMapTileIndex) + "/" +
+                MapTileIndex.getY(pMapTileIndex) +
+                mImageFilenameEnding + "?key=" + MAPTILER_KEY
 }
 
 fun initOsm(context: Context) {

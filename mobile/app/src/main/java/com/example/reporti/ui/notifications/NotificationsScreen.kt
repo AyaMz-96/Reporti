@@ -33,11 +33,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.reporti.data.NotificationDto
+import com.example.reporti.ui.detail.ReportDetailActivity
 import com.example.reporti.ui.notificationColor
 import com.example.reporti.ui.notificationIcon
 
@@ -45,6 +47,7 @@ import com.example.reporti.ui.notificationIcon
 @Composable
 fun NotificationsScreen(vm: NotificationViewModel) {
     val state by vm.state.collectAsState()
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -112,6 +115,10 @@ fun NotificationsScreen(vm: NotificationViewModel) {
             items(state.visible, key = { it.id }) { notification ->
                 NotificationCard(notification) {
                     if (!notification.isRead) vm.markRead(notification.id)
+                    // Intent explicite vers l'écran de détail, avec l'id du signalement en extra
+                    notification.reportId?.let { id ->
+                        context.startActivity(ReportDetailActivity.createIntent(context, id))
+                    }
                 }
             }
         }
