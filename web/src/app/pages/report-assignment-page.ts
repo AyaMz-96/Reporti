@@ -2,7 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ReportListApi } from '../report-list-api';
 import { AgentApi } from '../agent-api';
-import { ReportResponse } from '../models';
+import { AiApi } from '../ai-api';
+import { AgentRecommendation, AssignmentRequest, ReportResponse } from '../models';
 import { readError } from '../report-api';
 import { AuthApi } from '../auth/auth-api';
 import { LanguageService, TranslatePipe } from '../language';
@@ -14,7 +15,7 @@ import { LanguageService, TranslatePipe } from '../language';
     <main class="wrap">
       <header class="top">
         <div>
-          @if (auth.isAdmin()) {
+          @if (auth.isSectorManager()) {
             <h1>{{ 'Report Assignments' | translate }}</h1>
             <p class="muted">{{ 'Assign available agents to pending reports' | translate }}</p>
           } @else {
@@ -27,8 +28,8 @@ import { LanguageService, TranslatePipe } from '../language';
       @if (error()) { <p class="err">{{ error() }}</p> }
       @if (info()) { <p class="ok">{{ info() }}</p> }
 
-      @if (auth.isAdmin()) {
-        <!-- ============ ADMIN: dispatch ============ -->
+      @if (auth.isSectorManager()) {
+        <!-- ============ SECTOR MANAGER: dispatch ============ -->
         <section class="card table-card">
           @if (loading()) {
             <p class="muted">{{ 'Loading reports…' | translate }}</p>
@@ -41,11 +42,16 @@ import { LanguageService, TranslatePipe } from '../language';
                     <td>{{ report.id }}</td>
                     <td>{{ report.title }}</td>
                     <td>{{ categoryName(report.categoryId) }}</td>
-                    <td><span class="badge">{{ report.status.replace('_', ' ') | translate }}</span></td>
+                    <td>
+                      <span class="badge">{{ report.status.replace('_', ' ') | translate }}</span>
+                      @if (pendingFor(report.id); as pending) {
+                        <div class="small">{{ 'Awaiting' | translate }} {{ pending.agentName || pending.agentId }}</div>
+                      }
+                    </td>
                     <td>{{ report.createdAt | date: 'short':undefined:language.locale }}</td>
                     <td>
                       <button type="button" class="primary" (click)="openAssign(report)" [disabled]="report.status !== 'RECEIVED'">
-                        {{ 'Assign Agent' | translate }}
+                        {{ (pendingFor(report.id) ? 'Change agent' : 'Assign Agent') | translate }}
                       </button>
                     </td>
                   </tr>
@@ -64,6 +70,27 @@ import { LanguageService, TranslatePipe } from '../language';
               {{ 'Your profile has no categories or sector configured yet. Set them up on your' | translate }}
               <a routerLink="/account">{{ 'Account page' | translate }}</a> {{ "to see reports you're fit for." | translate }}
             </p>
+          </section>
+        }
+
+        @if (myRequests().length > 0) {
+          <section class="card">
+            <h2>{{ 'Assignment requests' | translate }}</h2>
+            <p class="muted">{{ 'Reports your sector manager asks you to take' | translate }}</p>
+            <ul class="task-list">
+              @for (req of myRequests(); track req.id) {
+                <li>
+                  <div>
+                    <strong>#{{ req.reportId }} · {{ req.reportTitle }}</strong>
+                    <div class="small">{{ categoryName(req.categoryId) }} · {{ sectorName(req.sectorId) }} · {{ req.priority | translate }}</div>
+                  </div>
+                  <div class="actions" style="margin: 0;">
+                    <button type="button" class="action-btn" [disabled]="answering()" (click)="decline(req)">{{ 'Decline' | translate }}</button>
+                    <button type="button" class="primary" [disabled]="answering()" (click)="accept(req)">{{ 'Accept' | translate }}</button>
+                  </div>
+                </li>
+              }
+            </ul>
           </section>
         }
 
@@ -112,28 +139,78 @@ import { LanguageService, TranslatePipe } from '../language';
       }
     </main>
 
-    <!-- ============ ADMIN modal: pick agent ============ -->
+    <!-- ============ SECTOR MANAGER modal: pick agent ============ -->
     @if (assigningReport()) {
       <div class="modal-backdrop">
-        <section class="modal">
+        <section class="modal modal-wide">
           <h2>{{ 'Proposed Agents' | translate }}</h2>
           <p class="muted">{{ 'Report:' | translate }} <strong>{{ assigningReport()?.title }}</strong> · {{ 'Category:' | translate }} <strong>{{ categoryName(assigningReport()!.categoryId) }}</strong> · {{ 'Sector:' | translate }} <strong>{{ sectorName(assigningReport()!.sectorId) }}</strong></p>
           @if (agentsLoading()) {
             <p class="muted" style="margin-top: 1rem;">{{ 'Loading available agents…' | translate }}</p>
-          } @else if (availableAgents().length === 0) {
-            <p class="muted" style="margin-top: 1rem;">{{ "No available agents match this report's category and sector." | translate }}</p>
-          } @else {
+          } @else if (recommendations().length > 0) {
+            <p class="ai-note">✨ {{ 'Ranked by category, sector and current workload' | translate }}</p>
             <ul class="task-list">
-              @for (agent of availableAgents(); track agent.id) {
-                <li>
+              @for (rec of eligibleRecommendations(); track rec.agentId) {
+                <li [class.best]="rec.best">
                   <div>
-                    <strong>{{ agent.user_metadata?.full_name || agent.email }}</strong>
-                    <div class="small">{{ agent.email }}</div>
+                    <strong>{{ rec.fullName || rec.email }}</strong>
+                    @if (rec.best) { <span class="badge best-badge">{{ 'Recommended' | translate }}</span> }
+                    <div class="small">{{ rec.email }}</div>
+                    <div class="chips">
+                      <span class="chip">{{ 'Score' | translate }} {{ rec.score }}/100</span>
+                      <span class="chip good">✓ {{ 'Category match' | translate }}</span>
+                      <span class="chip good">✓ {{ 'Sector match' | translate }}</span>
+                      <span class="chip">
+                        @if (rec.openTasks === 0) { {{ 'No open tasks' | translate }} } @else { {{ rec.openTasks }} {{ 'open tasks' | translate }} }
+                      </span>
+                    </div>
                   </div>
-                  <button type="button" class="primary" (click)="assign(agent.id)">{{ 'Assign' | translate }}</button>
+                  <button type="button" [class.primary]="rec.best" [disabled]="sending()" (click)="assign(rec.agentId, rec.fullName || rec.email || '')">{{ 'Send request' | translate }}</button>
                 </li>
+              } @empty {
+                <li><span class="muted">{{ "No available agents match this report's category and sector." | translate }}</span></li>
               }
             </ul>
+            @if (otherRecommendations().length > 0) {
+              <details class="others">
+                <summary>{{ 'Other available agents' | translate }} ({{ otherRecommendations().length }})</summary>
+                <ul class="task-list">
+                  @for (rec of otherRecommendations(); track rec.agentId) {
+                    <li>
+                      <div>
+                        <strong>{{ rec.fullName || rec.email }}</strong>
+                        <div class="small">{{ rec.email }}</div>
+                        <div class="chips">
+                          <span class="chip">{{ 'Score' | translate }} {{ rec.score }}/100</span>
+                          <span class="chip" [class.good]="rec.categoryMatch">{{ rec.categoryMatch ? '✓' : '✗' }} {{ 'Category match' | translate }}</span>
+                          <span class="chip" [class.good]="rec.sectorMatch">{{ rec.sectorMatch ? '✓' : '✗' }} {{ 'Sector match' | translate }}</span>
+                        </div>
+                      </div>
+                      <button type="button" [disabled]="sending()" (click)="assign(rec.agentId, rec.fullName || rec.email || '')">{{ 'Send request' | translate }}</button>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          } @else {
+            @if (aiUnavailable()) {
+              <p class="small" style="margin-top: 1rem;">{{ 'AI recommendation unavailable: showing the agents that match the category and sector.' | translate }}</p>
+            }
+            @if (availableAgents().length === 0) {
+              <p class="muted" style="margin-top: 1rem;">{{ "No available agents match this report's category and sector." | translate }}</p>
+            } @else {
+              <ul class="task-list">
+                @for (agent of availableAgents(); track agent.id) {
+                  <li>
+                    <div>
+                      <strong>{{ agent.user_metadata?.full_name || agent.email }}</strong>
+                      <div class="small">{{ agent.email }}</div>
+                    </div>
+                    <button type="button" class="primary" [disabled]="sending()" (click)="assign(agent.id, agent.user_metadata?.full_name || agent.email)">{{ 'Send request' | translate }}</button>
+                  </li>
+                }
+              </ul>
+            }
           }
           <div class="actions">
             <button type="button" class="action-btn" (click)="closeAssign()">{{ 'Cancel' | translate }}</button>
@@ -188,7 +265,16 @@ import { LanguageService, TranslatePipe } from '../language';
     .task-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-main); }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(28, 25, 23, 0.4); display: grid; place-items: center; z-index: 2000; backdrop-filter: blur(4px); }
     .modal { background: var(--surface-solid); color: var(--text-main); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; width: min(520px, 90vw); box-shadow: 0 24px 70px rgba(40, 35, 27, 0.25); }
+    .modal-wide { width: min(640px, 92vw); max-height: 88vh; overflow-y: auto; }
     .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+    .ai-note { margin: .75rem 0 0; font-size: .85rem; color: var(--muted); }
+    .task-list li.best { border-color: var(--accent-red); box-shadow: 0 0 0 1px var(--accent-red) inset; }
+    .best-badge { margin-inline-start: .5rem; background: var(--accent-red); color: #fff; border-color: var(--accent-red); }
+    .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
+    .chip { display: inline-block; padding: .1rem .55rem; border-radius: 999px; border: 1px solid var(--border); font-size: .75rem; color: var(--muted); background: var(--surface-solid); }
+    .chip.good { color: #16a34a; border-color: #16a34a; }
+    .others { margin-top: 1rem; }
+    .others summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 
     :host-context(.dark-theme) .action-btn {
       background: #50524c !important;
@@ -201,21 +287,28 @@ import { LanguageService, TranslatePipe } from '../language';
 export class ReportAssignmentPage implements OnInit {
   private readonly reportApi = inject(ReportListApi);
   private readonly agentApi = inject(AgentApi);
+  private readonly aiApi = inject(AiApi);
   protected readonly auth = inject(AuthApi);
   readonly language = inject(LanguageService);
 
-  // Admin
+  // Sector manager
   protected readonly reports = signal<ReportResponse[]>([]);
   protected readonly loading = signal(false);
   protected readonly assigningReport = signal<ReportResponse | null>(null);
   protected readonly availableAgents = signal<any[]>([]);
   protected readonly agentsLoading = signal(false);
+  protected readonly recommendations = signal<AgentRecommendation[]>([]);
+  protected readonly aiUnavailable = signal(false);
+  protected readonly sending = signal(false);
+  protected readonly pendingRequests = signal<AssignmentRequest[]>([]);
 
   // Agent
   protected readonly myAvailable = signal<ReportResponse[]>([]);
   protected readonly myActive = signal<ReportResponse[]>([]);
   protected readonly availableLoading = signal(false);
   protected readonly activeLoading = signal(false);
+  protected readonly myRequests = signal<AssignmentRequest[]>([]);
+  protected readonly answering = signal(false);
   protected readonly confirmingTake = signal<ReportResponse | null>(null);
   protected readonly claiming = signal(false);
 
@@ -228,7 +321,7 @@ export class ReportAssignmentPage implements OnInit {
   ngOnInit(): void {
     this.reportApi.getCategories().subscribe((c) => this.categories.set(c));
     this.reportApi.getSectors().subscribe((s) => this.sectors.set(s));
-    if (this.auth.isAdmin()) {
+    if (this.auth.isSectorManager()) {
       this.loadAdmin();
     } else {
       this.loadAgent();
@@ -243,29 +336,65 @@ export class ReportAssignmentPage implements OnInit {
     return u.categoryIds.length === 0 && u.sectorId == null;
   }
 
-  // ----- ADMIN -----
+  // ----- SECTOR MANAGER -----
   private loadAdmin(): void {
     this.loading.set(true);
-    this.reportApi.getReports().subscribe({
+    this.agentApi.getSectorReports().subscribe({
       next: (list) => { this.reports.set(list); this.loading.set(false); },
       error: (e) => { this.error.set(readError(e)); this.loading.set(false); }
     });
+    this.agentApi.getSectorRequests().subscribe({
+      next: (list) => this.pendingRequests.set(list),
+      error: (e) => this.error.set(readError(e)),
+    });
+  }
+  protected pendingFor(reportId: number): AssignmentRequest | undefined {
+    return this.pendingRequests().find((r) => r.reportId === reportId);
+  }
+  /** Agents of the sector who cover the report's category. */
+  protected eligibleRecommendations(): AgentRecommendation[] {
+    return this.recommendations().filter((r) => r.eligible);
+  }
+  protected otherRecommendations(): AgentRecommendation[] {
+    return this.recommendations().filter((r) => !r.eligible);
   }
   protected openAssign(report: ReportResponse): void {
     this.assigningReport.set(report);
     this.agentsLoading.set(true);
-    this.agentApi.getAvailableAgents(report.categoryId, report.sectorId).subscribe({
-      next: (agents) => { this.availableAgents.set(agents); this.agentsLoading.set(false); },
-      error: (e) => { this.error.set(readError(e)); this.agentsLoading.set(false); }
+    this.aiUnavailable.set(false);
+    this.recommendations.set([]);
+    this.availableAgents.set([]);
+    // Ask for the ranked recommendation first; if it fails, fall back to the plain list of matching agents.
+    this.aiApi.getAgentRecommendations(report.id).subscribe({
+      next: (result) => { this.recommendations.set(result.recommendations); this.agentsLoading.set(false); },
+      error: () => {
+        this.aiUnavailable.set(true);
+        this.agentApi.getAvailableAgents(report.categoryId, report.sectorId).subscribe({
+          next: (agents) => { this.availableAgents.set(agents); this.agentsLoading.set(false); },
+          error: (e) => { this.error.set(readError(e)); this.agentsLoading.set(false); }
+        });
+      }
     });
   }
-  protected closeAssign(): void { this.assigningReport.set(null); this.availableAgents.set([]); }
-  protected assign(agentId: string): void {
+  protected closeAssign(): void {
+    this.assigningReport.set(null);
+    this.availableAgents.set([]);
+    this.recommendations.set([]);
+    this.aiUnavailable.set(false);
+  }
+  protected assign(agentId: string, name: string): void {
     const report = this.assigningReport();
     if (!report) return;
+    this.sending.set(true);
+    this.error.set('');
     this.agentApi.assignReport(report.id, agentId).subscribe({
-      next: () => { this.info.set(`Report #${report.id} assigned. Status is now IN PROGRESS.`); this.closeAssign(); this.loadAdmin(); },
-      error: (e) => this.error.set(readError(e)),
+      next: () => {
+        this.info.set(`Request sent to ${name}. Report #${report.id} will be assigned once they accept.`);
+        this.sending.set(false);
+        this.closeAssign();
+        this.loadAdmin();
+      },
+      error: (e) => { this.sending.set(false); this.error.set(readError(e)); },
     });
   }
 
@@ -276,10 +405,38 @@ export class ReportAssignmentPage implements OnInit {
       next: (list) => { this.myAvailable.set(list); this.availableLoading.set(false); },
       error: (e) => { this.error.set(readError(e)); this.availableLoading.set(false); }
     });
+    this.agentApi.getMyRequests().subscribe({
+      next: (list) => this.myRequests.set(list),
+      error: (e) => this.error.set(readError(e)),
+    });
     this.activeLoading.set(true);
     this.agentApi.getMyActive().subscribe({
       next: (list) => { this.myActive.set(list); this.activeLoading.set(false); },
       error: (e) => { this.error.set(readError(e)); this.activeLoading.set(false); }
+    });
+  }
+  protected accept(req: AssignmentRequest): void {
+    this.answering.set(true);
+    this.error.set('');
+    this.agentApi.acceptRequest(req.id).subscribe({
+      next: () => {
+        this.answering.set(false);
+        this.info.set(`You accepted report #${req.reportId}. It's now IN PROGRESS.`);
+        this.loadAgent();
+      },
+      error: (e) => { this.answering.set(false); this.error.set(readError(e)); this.loadAgent(); },
+    });
+  }
+  protected decline(req: AssignmentRequest): void {
+    this.answering.set(true);
+    this.error.set('');
+    this.agentApi.declineRequest(req.id).subscribe({
+      next: () => {
+        this.answering.set(false);
+        this.info.set(`You declined report #${req.reportId}.`);
+        this.loadAgent();
+      },
+      error: (e) => { this.answering.set(false); this.error.set(readError(e)); this.loadAgent(); },
     });
   }
   protected openTake(report: ReportResponse): void { this.confirmingTake.set(report); this.error.set(''); }

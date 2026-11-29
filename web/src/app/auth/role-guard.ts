@@ -4,11 +4,13 @@ import { AuthApi, Role } from './auth-api';
 
 /** Allows access only to logged-in users having one of the given roles. */
 export function roleGuard(...allowed: Role[]): CanActivateFn {
-  return async () => {
+  return async (_route, state) => {
     const auth = inject(AuthApi);
     const router = inject(Router);
     await auth.ready;
-    if (!auth.isLoggedIn()) return router.createUrlTree(['/login']);
+    if (!auth.isLoggedIn()) {
+      return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+    }
     const role = auth.user()?.role;
     return role && allowed.includes(role) ? true : router.createUrlTree(['/']);
   };

@@ -10,12 +10,14 @@ import { ReportCommentsApi } from './report-comments-api';
 import { ReportListApi } from './report-list-api';
 import { LoadingSpinner } from './loading-spinner/loading-spinner';
 import { LanguageService, TranslatePipe } from './language';
+import { ReportTranslationApi } from './report-translation-api';
+import { TranslateLink } from './translate-link';
 
 const PAGE_SIZE = 5;
 
 @Component({
   selector: 'app-report-list',
-  imports: [DatePipe, LoadingSpinner, RouterLink, TranslatePipe],
+  imports: [DatePipe, LoadingSpinner, RouterLink, TranslateLink, TranslatePipe],
   templateUrl: './report-list.html',
   styleUrl: './report-list.css',
 })
@@ -26,6 +28,7 @@ export class ReportList implements OnInit {
   private readonly loadedCommentIds = new Set<number>();
   readonly auth = inject(AuthApi);
   readonly language = inject(LanguageService);
+  protected readonly translation = inject(ReportTranslationApi);
 
   readonly statuses: ReportStatus[] = ['RECEIVED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'];
   readonly priorities: PriorityLevel[] = ['URGENT', 'NORMAL', 'LOW'];

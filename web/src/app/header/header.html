@@ -11,7 +11,7 @@
     <a routerLink="/contact" routerLinkActive="active">{{ 'Contact' | translate }}</a>
     <a routerLink="/about" routerLinkActive="active">{{ 'About' | translate }}</a>
 
-    @if (auth.isAdmin() || auth.isAgent()) {
+    @if (auth.isAdmin() || auth.isAgent() || auth.isSectorManager()) {
       <div class="admin-dropdown-wrapper">
         <button
           type="button"
@@ -19,7 +19,7 @@
           [attr.aria-expanded]="adminMenuOpen()"
           (click)="toggleAdminMenu()"
         >
-          {{ (auth.isAdmin() ? 'Admin' : 'Agent') | translate }}
+          {{ (auth.isAdmin() ? 'Admin' : auth.isSectorManager() ? 'Sector Manager' : 'Agent') | translate }}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="m6 9 6 6 6-6"></path>
           </svg>
@@ -33,10 +33,14 @@
               <a routerLink="/admin/categories" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Categories' | translate }}</a>
               <a routerLink="/admin/feedback" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Contact feedback' | translate }}</a>
             }
-            <a routerLink="/agent/assignments" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Assignments' | translate }}</a>
-            @if (!auth.isAdmin()) {
-  <a routerLink="/agent/tasks" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'My work' | translate }}</a>
-}
+            @if (auth.isSectorManager()) {
+              <a routerLink="/agent/assignments" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Assignments' | translate }}</a>
+              <a routerLink="/sector/reports" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Sector reports' | translate }}</a>
+              <a routerLink="/sector/duplicates" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Duplicates' | translate }}</a>
+            } @else if (auth.isAgent()) {
+              <a routerLink="/agent/assignments" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'Assignments' | translate }}</a>
+              <a routerLink="/agent/tasks" routerLinkActive="active" (click)="closeAdminMenu()">{{ 'My work' | translate }}</a>
+            }
           </div>
         }
       </div>
@@ -85,6 +89,8 @@
       </svg>
     </button>
 
-    <app-notification-bell />
+    @if (auth.isLoggedIn()) {
+      <app-notification-bell />
+    }
   </div>
 </header>

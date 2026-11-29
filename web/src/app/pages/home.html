@@ -86,8 +86,9 @@
               <span>{{ categoryName(report.categoryId) }}</span>
               <time [dateTime]="report.createdAt">{{ report.createdAt | date: 'mediumDate':undefined:language.locale }}</time>
             </div>
-            <h3>{{ report.title }}</h3>
-            <p>{{ report.description }}</p>
+            <h3 dir="auto">{{ translation.titleOf(report) }}</h3>
+            <p dir="auto">{{ translation.descriptionOf(report) }}</p>
+            <app-translate-link [reportId]="report.id" />
             <span class="status" [attr.data-status]="report.status">
               {{ statusLabel(report.status) | translate }}
             </span>

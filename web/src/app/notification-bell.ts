@@ -19,6 +19,9 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   DISPUTE: 'Dispute',
   AGENT_REFUSAL: 'Agent refusal',
   SYSTEM_ALERT: 'System alert',
+  DUPLICATE_MERGED: 'Report merged',
+  DUPLICATE_REMOVED: 'Report removed',
+  DUPLICATE_RESTORED: 'Report restored',
 };
 
 @Component({

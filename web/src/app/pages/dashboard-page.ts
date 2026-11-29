@@ -22,7 +22,7 @@ import { TranslatePipe } from '../language';
         </section>
 
         <p class="muted" style="margin-top: 0.5rem;">
-          {{ 'Use the' | translate }} <strong>{{ 'Admin ▾' | translate }}</strong> {{ 'menu in the top navigation to manage users, agents, categories and assignments.' | translate }}
+          {{ 'Use the' | translate }} <strong>{{ 'Admin ▾' | translate }}</strong> {{ 'menu in the top navigation to manage users, agents and categories.' | translate }}
         </p>
       }
     </main>

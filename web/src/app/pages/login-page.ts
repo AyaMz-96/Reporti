@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthApi, errorMessage } from '../auth/auth-api';
 import { TranslatePipe } from '../language';
 
@@ -48,6 +48,7 @@ export class LoginPage {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly loading = signal(false);
   protected readonly error = signal('');
@@ -57,6 +58,13 @@ export class LoginPage {
     password: ['', Validators.required],
   });
 
+  /** Where to go after login: the page the visitor was redirected from, else /account. */
+  private returnUrl(): string {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    // Only same-site relative paths, to avoid open redirects
+    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/account';
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -65,7 +73,7 @@ export class LoginPage {
     this.loading.set(true);
     this.error.set('');
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigateByUrl('/account'),
+      next: () => this.router.navigateByUrl(this.returnUrl()),
       error: (e) => {
         this.error.set(errorMessage(e));
         this.loading.set(false);

@@ -118,8 +118,9 @@
               </header>
 
               <div class="post-content">
-                <h2>{{ report.title }}</h2>
-                <p>{{ report.description }}</p>
+                <h2 dir="auto">{{ translation.titleOf(report) }}</h2>
+                <p dir="auto">{{ translation.descriptionOf(report) }}</p>
+                <app-translate-link [reportId]="report.id" />
               </div>
 
               @if (report.mediaUrls.length > 0) {

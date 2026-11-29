@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 
 import { API_BASE_URL, CITIZEN_ID } from './config';
 import { AppNotification } from './models';
+import { AuthApi } from './auth/auth-api';
 
 // TEMPORARY: set to false once the backend notification endpoints exist
 const USE_MOCK = false;
@@ -47,8 +48,15 @@ const MOCK_NOTIFICATIONS: AppNotification[] = [
 export class NotificationApi {
   private readonly http = inject(HttpClient);
 
-  // TEMPORARY: same header as ReportApi until real authentication exists
-  private readonly citizenHeaders = new HttpHeaders({ 'X-Citizen-Id': String(CITIZEN_ID) });
+  private readonly auth = inject(AuthApi);
+
+  // The citizen header is a placeholder until real citizen auth exists. Agents and sector managers
+  // are recognised by their token, so it is sent whenever someone is logged in.
+  private get citizenHeaders(): HttpHeaders {
+    const headers = new HttpHeaders({ 'X-Citizen-Id': String(CITIZEN_ID) });
+    const token = this.auth.token();
+    return token ? headers.set('Authorization', `Bearer ${token}`) : headers;
+  }
 
   getNotifications(): Observable<AppNotification[]> {
     if (USE_MOCK) {
