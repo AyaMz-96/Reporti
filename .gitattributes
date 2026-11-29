@@ -1,8 +1,5 @@
-<<<<<<< HEAD
 /gradlew text eol=lf
-*.bat text eol=crlf
-*.jar binary
-=======
 /mvnw text eol=lf
+*.bat text eol=crlf
 *.cmd text eol=crlf
->>>>>>> ecc1b01929dbabd39ac4e6fa061c929dd8942668
+*.jar binary
