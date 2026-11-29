@@ -40,7 +40,7 @@ class ReportPublicCommentServiceTest {
         when(commentRepository.save(any(ReportPublicComment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.add(12L, authorId.toString(), "Taylor", "  Thanks for reporting this.  ");
+        service.add(12L, authorId.toString(), "Taylor", "  Thanks for reporting this.  ", null);
 
         ArgumentCaptor<ReportPublicComment> captor = ArgumentCaptor.forClass(ReportPublicComment.class);
         verify(commentRepository).save(captor.capture());
@@ -56,7 +56,7 @@ class ReportPublicCommentServiceTest {
 
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class,
-                () -> service.add(12L, UUID.randomUUID().toString(), "Taylor", "  "));
+                () -> service.add(12L, UUID.randomUUID().toString(), "Taylor", "  ", null));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
         verify(commentRepository, never()).save(any(ReportPublicComment.class));
