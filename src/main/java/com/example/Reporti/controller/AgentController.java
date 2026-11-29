@@ -3,7 +3,9 @@ package com.example.Reporti.controller;
 import com.example.Reporti.dto.ReportResponse;
 import com.example.Reporti.service.AdminUserService;
 import com.example.Reporti.service.ReportService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -20,12 +22,20 @@ public class AgentController {
         this.reportService = reportService;
     }
 
-    /** Admin flow: list all agents matching a given report's category + sector. */
+    /**
+     * Sector manager flow: list the available agents of the manager's own sector
+     * (optionally narrowed to a category) so one can be assigned to a report.
+     */
     @GetMapping("/available")
     public List<Map<String, Object>> getAvailableAgents(
+            @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestParam(required = false) Integer categoryId,
             @RequestParam(required = false) Integer sectorId) {
-        return userService.getAvailableAgents(categoryId, sectorId);
+        AdminUserService.AgentInfo manager = userService.requireSectorManager(auth);
+        if (sectorId != null && !sectorId.equals(manager.sectorId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This sector is not yours");
+        }
+        return userService.getAvailableAgents(categoryId, manager.sectorId());
     }
 
     /** Agent flow: reports I can take up right now, based on my own profile. */

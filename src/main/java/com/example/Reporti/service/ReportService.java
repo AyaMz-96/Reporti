@@ -1,15 +1,20 @@
 package com.example.Reporti.service;
 
+import com.example.Reporti.ai.ReportCreatedEvent;
 import com.example.Reporti.dto.CreateReportRequest;
 import com.example.Reporti.dto.ReportResponse;
+import com.example.Reporti.model.AssignmentRequestStatus;
+import com.example.Reporti.model.DuplicateStatus;
 import com.example.Reporti.model.Media;
 import com.example.Reporti.model.MediaKind;
 import com.example.Reporti.model.Report;
 import com.example.Reporti.model.ReportStatus;
+import com.example.Reporti.repository.AssignmentRequestRepository;
 import com.example.Reporti.repository.CategoryRepository;
 import com.example.Reporti.repository.MediaRepository;
 import com.example.Reporti.repository.ReportRepository;
 import com.example.Reporti.repository.SectorRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -29,17 +35,23 @@ public class ReportService {
     private final CategoryRepository categoryRepository;
     private final SectorRepository sectorRepository;
     private final SupabaseStorageService storage;
+    private final AssignmentRequestRepository assignmentRequestRepository;
+    private final ApplicationEventPublisher events;
 
     public ReportService(ReportRepository reportRepository,
                          MediaRepository mediaRepository,
                          CategoryRepository categoryRepository,
                          SectorRepository sectorRepository,
-                         SupabaseStorageService storage) {
+                         SupabaseStorageService storage,
+                         AssignmentRequestRepository assignmentRequestRepository,
+                         ApplicationEventPublisher events) {
         this.reportRepository = reportRepository;
         this.mediaRepository = mediaRepository;
         this.categoryRepository = categoryRepository;
         this.sectorRepository = sectorRepository;
         this.storage = storage;
+        this.assignmentRequestRepository = assignmentRequestRepository;
+        this.events = events;
     }
 
     @Transactional
@@ -63,22 +75,9 @@ public class ReportService {
             report.setPriority(request.priority());
         }
         Report saved = reportRepository.save(report);
+        // Picked up by the AI duplicate check once this transaction has committed (runs in the background).
+        events.publishEvent(new ReportCreatedEvent(saved.getId()));
         return ReportResponse.from(saved, List.of());
-    }
-
-    @Transactional
-    public ReportResponse assignReport(Long reportId, String agentId) {
-        Report report = findReport(reportId);
-        UUID uuid;
-        try {
-            uuid = UUID.fromString(agentId.trim());
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "agentId must be a valid UUID (got: " + agentId + ")");
-        }
-        report.setAgentId(uuid);
-        report.setStatus(ReportStatus.IN_PROGRESS);
-        return ReportResponse.from(reportRepository.save(report), mediaRepository.findByReportId(reportId));
     }
 
     @Transactional(readOnly = true)
@@ -127,7 +126,20 @@ public class ReportService {
         }
         report.setAgentId(UUID.fromString(agentId));
         report.setStatus(ReportStatus.IN_PROGRESS);
+        // The report is taken: any open request sent to an agent is now void
+        assignmentRequestRepository.findByReportIdAndStatus(reportId, AssignmentRequestStatus.PENDING).forEach(r -> {
+            r.setStatus(AssignmentRequestStatus.CANCELLED);
+            r.setRespondedAt(OffsetDateTime.now());
+        });
         return ReportResponse.from(reportRepository.save(report), mediaRepository.findByReportId(reportId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReportResponse> listForSector(Long sectorId) {
+        return reportRepository.findByArchivedFalseOrderByCreatedAtDesc().stream()
+                .filter(r -> sectorId.equals(r.getSectorId()))
+                .map(r -> ReportResponse.from(r, mediaRepository.findByReportId(r.getId())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +159,14 @@ public class ReportService {
         if (!report.getCitizenId().equals(citizenId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This report belongs to another citizen");
         }
+        // If the AI already merged this report into another one, its photos go to the report that stays
+        // (merged_from_report_id remembers where they came from, so a merge can be undone).
+        Long mediaOwnerId = reportId;
+        Long mergedFrom = null;
+        if (report.getDuplicateStatus() == DuplicateStatus.MERGED && report.getDuplicateOfReportId() != null) {
+            mediaOwnerId = report.getDuplicateOfReportId();
+            mergedFrom = reportId;
+        }
         List<String> urls = new ArrayList<>();
         for (MultipartFile file : files) {
             if (file.isEmpty()) continue;
@@ -160,10 +180,11 @@ public class ReportService {
             try { bytes = file.getBytes(); } catch (IOException e) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the uploaded file");
             }
-            String path = "reports/" + reportId + "/" + UUID.randomUUID() + "." + extensionOf(file.getOriginalFilename());
+            String path = "reports/" + mediaOwnerId + "/" + UUID.randomUUID() + "." + extensionOf(file.getOriginalFilename());
             String url = storage.upload(path, bytes, contentType);
             Media media = new Media();
-            media.setReportId(reportId);
+            media.setReportId(mediaOwnerId);
+            media.setMergedFromReportId(mergedFrom);
             media.setType(kind);
             media.setUrl(url);
             mediaRepository.save(media);

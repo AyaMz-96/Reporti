@@ -8,5 +8,8 @@ public enum NotificationType {
     NEW_REPORT,
     DISPUTE,
     AGENT_REFUSAL,
-    SYSTEM_ALERT
+    SYSTEM_ALERT,
+    DUPLICATE_MERGED,
+    DUPLICATE_REMOVED,
+    DUPLICATE_RESTORED
 }

@@ -36,6 +36,10 @@ public class Media {
     @Column(name = "report_id", nullable = false)
     private Long reportId;
 
+    /** Set when this media was moved here from a report merged as a duplicate (lets the merge be undone). */
+    @Column(name = "merged_from_report_id")
+    private Long mergedFromReportId;
+
     @PrePersist
     void onCreate() {
         uploadedAt = OffsetDateTime.now();
@@ -49,4 +53,6 @@ public class Media {
     public OffsetDateTime getUploadedAt() { return uploadedAt; }
     public Long getReportId() { return reportId; }
     public void setReportId(Long reportId) { this.reportId = reportId; }
+    public Long getMergedFromReportId() { return mergedFromReportId; }
+    public void setMergedFromReportId(Long mergedFromReportId) { this.mergedFromReportId = mergedFromReportId; }
 }

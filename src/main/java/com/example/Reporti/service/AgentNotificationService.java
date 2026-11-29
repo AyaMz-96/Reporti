@@ -40,6 +40,17 @@ public class AgentNotificationService {
         });
     }
 
+    /** Generic notification for an agent or sector manager (identified by their Supabase user id). */
+    @Transactional
+    public void notify(UUID recipientId, Long reportId, NotificationType type, String message) {
+        AgentNotification n = new AgentNotification();
+        n.setAgentId(recipientId);
+        n.setReportId(reportId);
+        n.setType(type);
+        n.setMessage(message);
+        notificationRepository.save(n);
+    }
+
     @Transactional(readOnly = true)
     public List<NotificationResponse> list(String agentId) {
         return notificationRepository.findByAgentIdOrderByCreatedAtDesc(UUID.fromString(agentId)).stream()

@@ -8,4 +8,7 @@ import java.util.List;
 public interface MediaRepository extends JpaRepository<Media, Long> {
 
     List<Media> findByReportId(Long reportId);
+
+    /** Media that was moved to another report when this report was merged as a duplicate. */
+    List<Media> findByMergedFromReportId(Long mergedFromReportId);
 }

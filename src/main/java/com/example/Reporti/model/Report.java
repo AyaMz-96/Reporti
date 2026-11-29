@@ -67,6 +67,23 @@ public class Report {
     @Column(name = "agent_id", columnDefinition = "uuid")
     private UUID agentId;
 
+    /** Report this one duplicates (set when the AI or a manager flags it). */
+    @Column(name = "duplicate_of_report_id")
+    private Long duplicateOfReportId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "duplicate_status")
+    private DuplicateStatus duplicateStatus;
+
+    @Column(name = "duplicate_confidence")
+    private Double duplicateConfidence;
+
+    @Column(name = "duplicate_reason")
+    private String duplicateReason;
+
+    @Column(name = "duplicate_checked_at")
+    private OffsetDateTime duplicateCheckedAt;
+
     @PrePersist
     void onCreate() {
         OffsetDateTime now = OffsetDateTime.now();
@@ -102,4 +119,14 @@ public class Report {
     public void setCitizenId(Long citizenId) { this.citizenId = citizenId; }
     public UUID getAgentId() { return agentId; }
     public void setAgentId(UUID agentId) { this.agentId = agentId; }
+    public Long getDuplicateOfReportId() { return duplicateOfReportId; }
+    public void setDuplicateOfReportId(Long duplicateOfReportId) { this.duplicateOfReportId = duplicateOfReportId; }
+    public DuplicateStatus getDuplicateStatus() { return duplicateStatus; }
+    public void setDuplicateStatus(DuplicateStatus duplicateStatus) { this.duplicateStatus = duplicateStatus; }
+    public Double getDuplicateConfidence() { return duplicateConfidence; }
+    public void setDuplicateConfidence(Double duplicateConfidence) { this.duplicateConfidence = duplicateConfidence; }
+    public String getDuplicateReason() { return duplicateReason; }
+    public void setDuplicateReason(String duplicateReason) { this.duplicateReason = duplicateReason; }
+    public OffsetDateTime getDuplicateCheckedAt() { return duplicateCheckedAt; }
+    public void setDuplicateCheckedAt(OffsetDateTime duplicateCheckedAt) { this.duplicateCheckedAt = duplicateCheckedAt; }
 }

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -35,6 +36,13 @@ public class AdminUserService {
             boolean available,
             String role
     ) {}
+
+    /** The sector a sector manager covers: everything the AI features do for them is limited to it. */
+    public record ManagerInfo(String id, Integer sectorId) {
+        public boolean canAccessSector(Long reportSectorId) {
+            return sectorId != null && reportSectorId != null && sectorId.longValue() == reportSectorId;
+        }
+    }
 
     private static final Set<String> ROLES = Set.of("citizen", "agent", "sector_manager", "admin");
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
@@ -74,7 +82,25 @@ public class AdminUserService {
         return new AuthenticatedUser(String.valueOf(user.get("id")), fullName);
     }
 
-    @SuppressWarnings("unchecked")
+    /**
+     * Assigning agents to reports is a sector manager feature (admins cannot do it).
+     * The returned info carries the manager's sector, which scopes what they may assign.
+     */
+    public AgentInfo requireSectorManager(String authHeader) {
+        Map<String, Object> user = authenticatedUser(authHeader);
+        String role = roleOf(user);
+        if (!"sector_manager".equals(role)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only sector managers can assign agents to reports");
+        }
+        AgentInfo info = toAgentInfo(user, role);
+        if (info.sectorId() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Your profile has no sector configured, so you cannot assign reports");
+        }
+        return info;
+    }
+
     public AgentInfo resolveAgentFromToken(String authHeader) {
         Map<String, Object> user = authenticatedUser(authHeader);
         String role = roleOf(user);
@@ -82,6 +108,11 @@ public class AdminUserService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Only agents can use personal-assignment endpoints (role was " + role + ")");
         }
+        return toAgentInfo(user, role);
+    }
+
+    @SuppressWarnings("unchecked")
+    private AgentInfo toAgentInfo(Map<String, Object> user, String role) {
         Map<String, Object> meta = (Map<String, Object>) user.get("user_metadata");
         String id = String.valueOf(user.get("id"));
         String email = (String) user.get("email");
@@ -112,6 +143,53 @@ public class AdminUserService {
 
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> getAvailableAgents(Integer categoryId, Integer sectorId) {
+        return findAgents(categoryId, sectorId, true);
+    }
+
+    /** The agent with this id when their profile sector is the given one (availability ignored). */
+    public Optional<Map<String, Object>> findAgentInSector(String agentId, Integer sectorId) {
+        return findAgents(null, sectorId, false).stream()
+                .filter(u -> agentId.equalsIgnoreCase(String.valueOf(u.get("id"))))
+                .findFirst();
+    }
+
+    /** The available agents of one sector, with their category and sector profile (for the AI recommendation). */
+    public List<AgentInfo> listAvailableAgentInfos(Integer sectorId) {
+        List<AgentInfo> agents = new ArrayList<>();
+        for (Map<String, Object> user : getAvailableAgents(null, sectorId)) {
+            agents.add(toAgentInfo(user, "agent"));
+        }
+        return agents;
+    }
+
+    /** Full name from the user's metadata, else their email. */
+    public String displayNameOf(Map<String, Object> user) {
+        if (user.get("user_metadata") instanceof Map<?, ?> meta
+                && meta.get("full_name") instanceof String name && !name.isBlank()) {
+            return name.trim();
+        }
+        return String.valueOf(user.get("email"));
+    }
+
+    /**
+     * The agent / sector manager behind this token, or null for anyone else (citizens, admins,
+     * missing or invalid token). Lets shared endpoints serve staff and citizens differently.
+     */
+    public AgentInfo staffOrNull(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) return null;
+        try {
+            Map<String, Object> user = authenticatedUser(authHeader);
+            String role = roleOf(user);
+            if (!"agent".equals(role) && !"sector_manager".equals(role)) return null;
+            return toAgentInfo(user, role);
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()) return null;
+            throw e;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> findAgents(Integer categoryId, Integer sectorId, boolean onlyAvailable) {
         String json = list();
         try {
             Map<String, Object> response = mapper.readValue(json, Map.class);
@@ -124,7 +202,7 @@ public class AdminUserService {
                     Map<String, Object> userMeta = (Map<String, Object>) u.get("user_metadata");
                     if (appMeta == null || !"agent".equals(appMeta.get("role"))) return false;
                     if (userMeta == null) return false;
-                    if (Boolean.FALSE.equals(userMeta.get("is_available"))) return false;
+                    if (onlyAvailable && Boolean.FALSE.equals(userMeta.get("is_available"))) return false;
 
                     if (categoryId != null) {
                         List<Integer> agentCats = extractCategoryIds(userMeta);
