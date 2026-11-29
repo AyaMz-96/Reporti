@@ -32,7 +32,7 @@ public class ReportPublicCommentService {
     }
 
     @Transactional
-    public ReportPublicComment add(Long reportId, String authorId, String authorName, String content) {
+    public ReportPublicComment add(Long reportId, String authorId, String authorName, String content, Long parentCommentId) {
         requireReport(reportId);
 
         String text = content == null ? "" : content.trim();
@@ -46,9 +46,14 @@ public class ReportPublicCommentService {
 
         ReportPublicComment comment = new ReportPublicComment();
         comment.setReportId(reportId);
-        comment.setAuthorId(UUID.fromString(authorId));
-        comment.setAuthorName(authorName);
+        if (authorId != null) {
+            try {
+                comment.setAuthorId(UUID.fromString(authorId));
+            } catch (Exception ignored) {}
+        }
+        comment.setAuthorName(authorName == null || authorName.isBlank() ? "Citizen" : authorName);
         comment.setContent(text);
+        comment.setParentCommentId(parentCommentId);
         return commentRepository.save(comment);
     }
 

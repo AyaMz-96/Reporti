@@ -1,9 +1,13 @@
 package com.example.reporti
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,23 +35,64 @@ import com.example.reporti.ui.auth.AuthGate
 import com.example.reporti.ui.auth.AccountScreen
 import com.example.reporti.ui.home.HomeScreen
 import com.example.reporti.ui.home.HomeViewModel
+import com.example.reporti.ui.notifications.NotificationHelper
 import com.example.reporti.ui.notifications.NotificationViewModel
 import com.example.reporti.ui.notifications.NotificationsScreen
 import com.example.reporti.ui.theme.ReportiTheme
 import com.example.reporti.ui.map.MapScreen
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+
+    private val targetReportIdFlow = MutableStateFlow<Long?>(null)
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Demande de la permission de notifications pour Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        // Traitement de l'Intent explicite s'il provient d'une notification
+        handleIntent(intent)
+
         setContent {
+            val targetReportId by targetReportIdFlow.collectAsState()
             ReportiTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    AuthGate { authVm -> MainScreen(authVm = authVm) }
+                    AuthGate { authVm ->
+                        MainScreen(
+                            authVm = authVm,
+                            initialReportId = targetReportId,
+                            onReportHandled = { targetReportIdFlow.value = null },
+                            onOpenReportId = { reportId -> targetReportIdFlow.value = reportId }
+                        )
+                    }
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent != null && intent.hasExtra(NotificationHelper.EXTRA_REPORT_ID)) {
+            val reportId = intent.getLongExtra(NotificationHelper.EXTRA_REPORT_ID, -1L)
+            if (reportId != -1L) {
+                targetReportIdFlow.value = reportId
             }
         }
     }
@@ -64,7 +109,12 @@ enum class Screen(val title: String, @DrawableRes val icon: Int) {
 }
 
 @Composable
-fun MainScreen(authVm: AuthViewModel) {
+fun MainScreen(
+    authVm: AuthViewModel,
+    initialReportId: Long? = null,
+    onReportHandled: () -> Unit = {},
+    onOpenReportId: (Long) -> Unit = {}
+) {
     val currentUser = authVm.state.user
     val role = currentUser?.role ?: "citizen"
 
@@ -79,6 +129,14 @@ fun MainScreen(authVm: AuthViewModel) {
     }
 
     var selectedTab by remember { mutableStateOf(Screen.Home) }
+
+    // Redirige vers Home et ouvre le signalement lorsqu'un ID est reçu par l'Intent explicite
+    LaunchedEffect(initialReportId) {
+        if (initialReportId != null) {
+            selectedTab = Screen.Home
+        }
+    }
+
     LaunchedEffect(visibleScreens) {
         if (selectedTab !in visibleScreens) selectedTab = Screen.Home
     }
@@ -87,7 +145,10 @@ fun MainScreen(authVm: AuthViewModel) {
     LaunchedEffect(currentUser?.id) { assignmentVm.reset() }
 
     val notificationVm: NotificationViewModel = viewModel()
+    LaunchedEffect(role) { notificationVm.setAgentMode(role == "agent" || role == "sector_manager") }
     val homeVm: HomeViewModel = viewModel()
+    // Efface la bannière quand l'utilisateur connecté change
+    LaunchedEffect(currentUser?.id) { homeVm.clearDisputeFeedback() }
     val notifState by notificationVm.state.collectAsState()
 
     var navBarHeightPx by remember { mutableIntStateOf(0) }
@@ -98,10 +159,16 @@ fun MainScreen(authVm: AuthViewModel) {
     ) {
         when (selectedTab) {
             Screen.Home -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                HomeScreen(vm = homeVm, bottomContentPadding = navBarHeight + 16.dp)
+                HomeScreen(
+                    vm = homeVm,
+                    bottomContentPadding = navBarHeight + 16.dp,
+                    userRole = role,
+                    highlightReportId = initialReportId,
+                    onReportHandled = onReportHandled
+                )
             }
             Screen.Notifications -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                NotificationsScreen(notificationVm)
+                NotificationsScreen(vm = notificationVm)
             }
             Screen.Report -> ReportFormScreen(
                 modifier = Modifier.statusBarsPadding(),

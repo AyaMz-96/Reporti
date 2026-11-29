@@ -29,6 +29,8 @@ data class NotificationsUiState(
 class NotificationViewModel : ViewModel() {
 
     private val api = ApiClient.api
+    private val agentApi = ApiClient.agentApi
+    @Volatile private var agentMode = false
     private val _state = MutableStateFlow(NotificationsUiState())
     val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
 
@@ -39,6 +41,14 @@ class NotificationViewModel : ViewModel() {
                 load()
                 delay(30_000)
             }
+        }
+    }
+
+    fun setAgentMode(value: Boolean) {
+        if (agentMode != value) {
+            agentMode = value
+            _state.value = NotificationsUiState()
+            refresh()
         }
     }
 
@@ -53,7 +63,7 @@ class NotificationViewModel : ViewModel() {
     fun markRead(id: Long) {
         viewModelScope.launch {
             try {
-                api.markRead(id).requireSuccess()
+                if (agentMode) agentApi.markRead(id).requireSuccess() else api.markRead(id).requireSuccess()
                 load()
             } catch (e: CancellationException) {
                 throw e
@@ -66,7 +76,7 @@ class NotificationViewModel : ViewModel() {
     fun markAllRead() {
         viewModelScope.launch {
             try {
-                api.markAllRead().requireSuccess()
+                if (agentMode) agentApi.markAllRead().requireSuccess() else api.markAllRead().requireSuccess()
                 load()
             } catch (e: CancellationException) {
                 throw e
@@ -79,7 +89,7 @@ class NotificationViewModel : ViewModel() {
     private suspend fun load() {
         _state.update { it.copy(loading = true) }
         try {
-            val items = api.notifications()
+            val items = if (agentMode) agentApi.notifications() else api.notifications()
             _state.update { it.copy(all = items, loading = false, error = null) }
         } catch (e: CancellationException) {
             throw e

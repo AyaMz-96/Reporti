@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.reporti.data.ApiClient
 import com.example.reporti.data.Category
+import com.example.reporti.data.DisputeRequest
 import com.example.reporti.data.ReportResponse
 import com.example.reporti.data.toUserMessage
 import kotlinx.coroutines.CancellationException
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 data class HomeUiState(
     val reports: List<ReportResponse> = emptyList(),
@@ -22,6 +24,9 @@ data class HomeUiState(
     val priority: String? = null,
     val loading: Boolean = false,
     val error: String? = null,
+    val disputing: Boolean = false,
+    val disputeMessage: String? = null,
+    val disputeError: String? = null,
 ) {
     /** Same filtering as the web list: search in title/description + category + status + priority. */
     val filtered: List<ReportResponse>
@@ -29,11 +34,11 @@ data class HomeUiState(
             val term = query.trim().lowercase()
             return reports.filter { r ->
                 (term.isEmpty() ||
-                    r.title.lowercase().contains(term) ||
-                    r.description.lowercase().contains(term)) &&
-                    (categoryId == null || r.categoryId == categoryId) &&
-                    (status == null || r.status == status) &&
-                    (priority == null || r.priority == priority)
+                        r.title.lowercase().contains(term) ||
+                        r.description.lowercase().contains(term)) &&
+                        (categoryId == null || r.categoryId == categoryId) &&
+                        (status == null || r.status == status) &&
+                        (priority == null || r.priority == priority)
             }
         }
 
@@ -53,6 +58,8 @@ class HomeViewModel : ViewModel() {
 
     fun reset() = _state.update { it.copy(query = "", categoryId = null, status = null, priority = null) }
 
+    fun clearDisputeFeedback() = _state.update { it.copy(disputeMessage = null, disputeError = null) }
+
     /** Loads everything once (like the web list), then filters on the phone. */
     fun load() {
         viewModelScope.launch {
@@ -65,6 +72,26 @@ class HomeViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = e.toUserMessage()) }
+            }
+        }
+    }
+
+    /** Sends the dispute of a resolved report to the backend. */
+    fun dispute(reportId: Long, reason: String) {
+        if (_state.value.disputing) return
+        viewModelScope.launch {
+            _state.update { it.copy(disputing = true, disputeError = null, disputeMessage = null) }
+            try {
+                val response = api.disputeReport(reportId, DisputeRequest(reason.trim()))
+                if (!response.isSuccessful) throw HttpException(response)
+                _state.update {
+                    it.copy(disputing = false, disputeMessage = "Contestation envoyée pour le signalement #$reportId.")
+                }
+                load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(disputing = false, disputeError = e.toUserMessage()) }
             }
         }
     }

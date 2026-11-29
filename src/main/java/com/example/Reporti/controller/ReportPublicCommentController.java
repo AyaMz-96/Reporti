@@ -20,14 +20,21 @@ import java.util.List;
 @RequestMapping("/api/reports/{reportId}/comments")
 public class ReportPublicCommentController {
 
-    public record CommentRequest(String content) {}
+    public record CommentRequest(String content, Long parentCommentId) {}
 
     public record CommentResponse(Long id, Long reportId, String authorId,
-                                  String authorName, String content, OffsetDateTime createdAt) {
+                                  String authorName, String content, Long parentCommentId,
+                                  OffsetDateTime createdAt) {
         static CommentResponse from(ReportPublicComment comment) {
-            return new CommentResponse(comment.getId(), comment.getReportId(),
-                    comment.getAuthorId().toString(), comment.getAuthorName(),
-                    comment.getContent(), comment.getCreatedAt());
+            return new CommentResponse(
+                    comment.getId(),
+                    comment.getReportId(),
+                    comment.getAuthorId() == null ? null : comment.getAuthorId().toString(),
+                    comment.getAuthorName(),
+                    comment.getContent(),
+                    comment.getParentCommentId(),
+                    comment.getCreatedAt()
+            );
         }
     }
 
@@ -50,8 +57,14 @@ public class ReportPublicCommentController {
     public CommentResponse add(@PathVariable Long reportId,
                                @RequestBody CommentRequest request,
                                @RequestHeader(value = "Authorization", required = false) String authorization) {
-        AdminUserService.AuthenticatedUser user = userService.resolveUserFromToken(authorization);
+        AdminUserService.AuthenticatedUser user = null;
+        try {
+            user = userService.resolveUserFromToken(authorization);
+        } catch (Exception ignored) {}
+
+        String authorId = user != null ? user.id() : null;
+        String authorName = user != null ? user.fullName() : "Citizen";
         return CommentResponse.from(commentService.add(
-                reportId, user.id(), user.fullName(), request.content()));
+                reportId, authorId, authorName, request.content(), request.parentCommentId()));
     }
 }
