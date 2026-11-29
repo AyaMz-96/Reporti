@@ -1,0 +1,29 @@
+<footer class="footer">
+  <div class="footer-main">
+    <div class="brand">
+      <a class="brand-name" routerLink="/" [attr.aria-label]="'Reporti home' | translate">
+        <span>R</span>eporti
+      </a>
+      <p>{{ 'Helping communities turn everyday problems into visible action.' | translate }}</p>
+    </div>
+
+    <nav [attr.aria-label]="'Footer navigation' | translate">
+      <h2>{{ 'Explore' | translate }}</h2>
+      <a routerLink="/">{{ 'Home' | translate }}</a>
+      <a routerLink="/reports">{{ 'Reports' | translate }}</a>
+      <a routerLink="/map">{{ 'Map' | translate }}</a>
+    </nav>
+
+    <nav [attr.aria-label]="'Information navigation' | translate">
+      <h2>{{ 'Information' | translate }}</h2>
+      <a routerLink="/about">{{ 'About' | translate }}</a>
+      <a routerLink="/contact">{{ 'Contact' | translate }}</a>
+      <a routerLink="/report">{{ 'Submit a report' | translate }}</a>
+    </nav>
+  </div>
+
+  <div class="footer-bottom">
+    <span>&copy; {{ currentYear }} Reporti</span>
+    <span>{{ 'Community reporting platform' | translate }}</span>
+  </div>
+</footer>
